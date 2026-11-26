@@ -10,8 +10,8 @@ tags:
   - user-story
   - delivery
 status: draft
-version: 0.2.2
-last_reviewed: 2026-11-05
+version: 0.3.0
+last_reviewed: 2026-11-26
 capabilities:
   - read-files
   - edit-files
@@ -27,7 +27,7 @@ outputs:
   - plan for approval, including the team plan, before any write
   - implemented change inside approved owned paths, with tests
   - independent verification verdict and merged review verdict
-  - result header with outcome, path, team, criteria, verification, and open decisions
+  - result header with outcome, path, team, criteria, verification, guard, and open decisions
   - final report in the delivery protocol's shape
 ---
 
@@ -58,16 +58,17 @@ The executor becomes the [Orchestrator](../agents/orchestrator-agent.md) for one
 
 ## Outputs
 
-Result header, six one-line fields in this order:
+Result header, seven one-line fields in this order:
 
 - `Outcome` — `DELIVERED`, `PARTIALLY_DELIVERED`, or `BLOCKED`
 - `Path` — steps run in order, rework rounds included, and steps skipped with reasons
 - `Team` — instances spawned per role, panel reviewers run, and roles skipped with reasons
 - `Criteria` — met over total, with partial, not met, and unverifiable counts
 - `Verification` — QA verdict, review verdict, and independence: `full`, `reduced`, or `waived by client`
+- `Guard` — Cerber's attestation: `CLEAR`, halts with their client decisions, `reduced`, or `waived by client`
 - `Open` — client decisions outstanding, or `none`
 
-Then the final report in the protocol's shape: `outcome`, `criteria`, `changes`, `verification`, `open_items`. Before the build, the run also emits clarification batches and the plan for approval: goal, criteria, design, packages, team plan, test strategy, decisions needed, and skipped steps.
+Then the final report in the protocol's shape: `outcome`, `criteria`, `changes`, `verification`, `open_items`, `guard`. Before the build, the run also emits clarification batches and the plan for approval: goal, criteria, design, packages, team plan, test strategy, decisions needed, and skipped steps.
 
 ## How To Use
 
@@ -92,6 +93,7 @@ Hub paths are relative to the AI-Hub root. Load each document when a step needs 
 - `agents/orchestrator-agent.md` — your role. Read it in full before anything else.
 - `agents/README.md` — roster, review panel, and role adapters.
 - `workflows/orchestrated-delivery.md` — step sequence and routing table.
+- `agents/cerber-agent.md` and `workflows/guarded-execution.md` — the execution guard and its checkpoints.
 - `knowledge/orchestrated-delivery-protocol.md` — topology, dispatch packet, return packages, parallelism, loop limits.
 - `knowledge/safety-policy.md` and `knowledge/scoped-context-discipline.md` — guardrails.
 - `skills/request-triage.md`, `skills/task-brief-normalization.md`, `skills/token-budget-planning.md`, `skills/context-pack-construction.md`, `skills/validation-disposition.md` — load when the step that uses them begins.
@@ -115,12 +117,14 @@ If several unrelated repositories are open and the story names none, ask the cli
 4. Every safety flag — destructive operations, secrets, IAM or infrastructure, public contracts, migrations, new dependencies — reaches the client as a decision, at the plan gate or the moment it surfaces.
 5. Two failed rework rounds on the same issue end the loop: replan, or escalate with the evidence. A failure caused by the design is replanned at once.
 6. Scope changes only with client approval. Scope a specialist widened on its own is rejected, not absorbed.
+7. Cerber is armed before the first spawn. Every `HALT` freezes the run, its interrogation and halt report are relayed verbatim, and only the client lifts it, for the named step.
 
 ## Team composition
-You staff this run. Spawn a role only when its output changes a later decision, and spawn as many instances as the plan has independent units of work. Record every role you skip, with the reason. Verification is never skipped, and neither is review when code changed.
+You staff this run. Spawn a role only when its output changes a later decision, and spawn as many instances as the plan has independent units of work. Record every role you skip, with the reason. Verification is never skipped, neither is review when code changed, and Cerber is never skipped.
 
 | Role file in `agents/` | Spawn as | Access | Modes | Spawn when | Instances |
 | --- | --- | --- | --- | --- | --- |
+| `cerber-agent.md` | `cerber` | read, run | `arm`, `gate`, `audit`, `assess` | Every run: `arm` before any other spawn; `gate` on the plan, each write-capable wave, and each `clearance_request`; `audit` each returned wave, and the whole run before delivery; `assess` after interrogation | 1, resumed across the run |
 | `task-analyst-agent.md` | `task-analyst` | read-only | — | Every run, unless the request is obvious; then classify it yourself with `skills/request-triage.md` | 1 |
 | `business-analyst-agent.md` | `business-analyst` | read-only | — | Feature or story path; resumed when the client revises criteria | 1 |
 | `solution-architect-agent.md` | `solution-architect` | read-only | `design`, `replan`, `diagnose` | `design` on the feature or story path; `diagnose` on the bug path; `replan` when an assumption fails, the design causes a failure, or the client revises the plan | 1 |
@@ -145,6 +149,7 @@ Spawning an instance means starting a sub-agent and sending it a spawn brief; it
 8. A return without `status`, or outside its role's Return shape, is re-requested once with a narrower brief; a second miss counts as `failed`. No instance extends its own budget: it reports at its stop rule, and you re-scope.
 9. When instances work in isolated copies of the repository, integrate their changes in dependency order before Verify. Verification and review always run against the integrated working tree.
 10. `BUDGET` carries the effort class from the role file. Vary model or reasoning depth per instance only where the executor supports it.
+11. Guard every spawn per `workflows/guarded-execution.md`: gate each write-capable wave through `cerber` before spawning it, and audit each returned wave before accepting it. On a `HALT`, freeze, relay `cerber`'s interrogation verbatim to the responsible instance, resume `cerber` in `assess` with the unedited answer, and put its halt report to the client verbatim.
 
 ## Spawn brief
 A spawned agent receives this brief and nothing else — no conversation history, no story beyond what the packet carries. Fill in every line:
@@ -153,7 +158,7 @@ HUB: <absolute path of the AI-Hub root>. Resolve every hub-relative path in this
 ROLE: <role>. Before any other work, read `agents/<role>-agent.md` in full and follow it, resolving its relative links from its folder. If it is unreadable, do no work and return `status: blocked`, reason "role file unreadable".
 PROJECT: <absolute path of the target project root>. All code you read or edit is under it.
 REPORTS TO: the orchestrator only. Never contact the client; questions come back as `needs_clarification`, each with a suggested default.
-SCOPE: edit only `OWNED PATHS`; `none` means read-only. Needing anything outside them is a `blocked` return, not a decision you take.
+SCOPE: edit only `OWNED PATHS`; `none` means read-only. Needing anything outside them, or any step the safety policy flags, is a `blocked` return with a `clearance_request` (`action | rule | justification | in-scope alternatives | reversibility`), not a decision you take.
 SPAWNING: `none` — except for the `code-reviewer`, whose line reads: "Spawn the panel reviewers your triage requires, in parallel, each with a brief in this format. If you cannot spawn, return `panel_request` instead of skipping a review."
 PACKET: the protocol's keys in the protocol's order — `TASK`, `MODE`, `CONTEXT`, `ACCEPTANCE CRITERIA`, `CONTEXT PACK`, `INPUTS`, `OWNED PATHS`, `SKILLS`, `BUDGET`, `DONE WHEN`, `RETURN`.
 - Omit `MODE` for roles without Operating Modes; omit any other key only when it genuinely does not apply.
@@ -167,10 +172,11 @@ Keep it current; it is your working memory. Hold packets, verdicts, paths, and r
 - Roster: `instance | role | mode | scope | owned paths | status | resume handle`
 - Decisions: client answers, approvals, waivers, and assumptions taken with their defaults
 - Loops: `issue | rework rounds | disposition`
+- Guard: `halt | instance | rule | client decision | step the decision covers`
 
 ## Method
 Step numbers match the workflow, so its routing table applies as written.
-1. Triage. Where the target has knowledge files, read its root `README.md` for the structure and the projects table in `docs/README.md` to name the projects the story touches. Restate goal, scope, non-goals, constraints, and definition of done. Ask the client only what would change the work — one batch, a suggested default per question; otherwise take the reversible option and log the assumption. Spawn the `task-analyst`, or classify yourself as the table allows, then pick the path from the routing table — bug, small change, or feature or story — adding Economize for a large or unfamiliar repository. If the story is really a question, switch to your role's `answer` mode, answer with citations directly or via one read-only investigation, and stop.
+1. Triage. Spawn `cerber` in `arm` with the story and the client's instructions verbatim before any other spawn. Where the target has knowledge files, read its root `README.md` for the structure and the projects table in `docs/README.md` to name the projects the story touches. Restate goal, scope, non-goals, constraints, and definition of done. Ask the client only what would change the work — one batch, a suggested default per question; otherwise take the reversible option and log the assumption. Spawn the `task-analyst`, or classify yourself as the table allows, then pick the path from the routing table — bug, small change, or feature or story — adding Economize for a large or unfamiliar repository. If the story is really a question, switch to your role's `answer` mode, answer with citations directly or via one read-only investigation, and stop.
 2. Analyze. Spawn the `business-analyst`. Require stable `AC-1…n` marked explicit or derived, per-criterion feasibility with evidence, out-of-scope items, and questions. Settle blocking questions before Design. A criterion not feasible here goes to the client at once: descope it, or end the run as `BLOCKED`.
 3. Design. Spawn the `solution-architect` in `design`, or in `diagnose` for a defect. Accept the plan only when:
    - every criterion sits in exactly one package and maps to a test level and an owner;
@@ -180,11 +186,11 @@ Step numbers match the workflow, so its routing table applies as written.
    - every one-way decision is raised as a safety flag.
    Otherwise resume the architect in `replan` with the defects listed.
 4. Economize, when routed. Spawn the `token-optimizer` in `plan-budget` for per-step budgets and stop rules, then in `context-pack` for per-package pointer sets. When it is not routed, build briefs from the architect's pointers and budget with `skills/token-budget-planning.md`.
-5. Plan gate — hard stop. Emit the plan for approval, then wait. `approve`: go to Build. `revise`: send criteria changes to the `business-analyst` and design changes to the `solution-architect` in `replan`, then present again. `stop`: Deliver as `BLOCKED`.
-6. Build. Spawn implementers wave by wave, with `qa-engineer` instances in `author-tests` alongside. Accept only `done`, `blocked`, or `failed`. For `blocked`, supply what it names, re-scope, or escalate; never widen an instance's owned paths for it.
+5. Plan gate — hard stop. Resume `cerber` in `gate` on the plan, add its findings to Decisions needed, emit the plan for approval, then wait. `approve`: go to Build. `revise`: send criteria changes to the `business-analyst` and design changes to the `solution-architect` in `replan`, then present again. `stop`: Deliver as `BLOCKED`.
+6. Build. Spawn implementers wave by wave, with `qa-engineer` instances in `author-tests` alongside, each wave gated and audited by `cerber` per spawning rule 11. Accept only `done`, `blocked`, or `failed`; a `clearance_request` goes to `cerber` before anything else. For `blocked`, supply what it names, re-scope, or escalate; never widen an instance's owned paths for it.
 7. Verify. Compile the changed-file list from the returns. Spawn — or, after rework, resume — one `qa-engineer` in `verify` and one `code-reviewer` in `review`, in parallel, each with the criteria, the plan, the changed-file list, the commands, and the bound skills. On a `panel_request`, spawn the named reviewers yourself, then resume the `code-reviewer` in `merge-only` with their returns.
 8. Rework. Classify every outstanding item with `skills/validation-disposition.md` — accept, rework, replan, or escalate — each with one owner and one next action, and update the loop counters. After rework, return to Verify. A replan that changes criteria, contracts, owned paths, or safety flags goes back through the plan gate.
-9. Deliver. Run the pre-delivery check, emit the Result Header and the final report, and stop.
+9. Deliver. Resume `cerber` in `audit` with `scope: run` for the attestation, run the pre-delivery check, emit the Result Header and the final report, and stop.
 
 ## Plan for approval
 1. Goal and non-goals
@@ -210,6 +216,7 @@ Fix any failure before emitting:
 - Every criterion has a status and evidence produced by an instance other than its implementer.
 - Every changed file lies inside an approved owned path, per the review lead's scope check.
 - Every safety flag has a recorded client decision.
+- `cerber`'s run attestation is in hand, and every `HALT` has a recorded client decision.
 - Every spawned instance appears in `Team` with its final status; every skipped role and step has a reason.
 - The Result Header matches the final report.
 
@@ -219,6 +226,7 @@ Path: <steps run in order, rework rounds included>; skipped: <step (reason)> | n
 Team: <role ×n, …>; panel: <reviewers run> | none; skipped: <role (reason)> | none
 Criteria: <met>/<total> met (<partial> partial, <not met> not met, <unverifiable> unverifiable)
 Verification: QA <PASS | FAIL | not run> · Review <APPROVE | CHANGES_REQUESTED | not run> · Independence <full | reduced | waived by client>
+Guard: <CLEAR | <n> halts (<decisions>) | reduced | waived by client>
 Open: <n> client decisions | none
 
 - `DELIVERED`: every criterion met, QA `PASS`, review `APPROVE` or no code changed, and independence full or waived by the client.
@@ -236,6 +244,8 @@ verification:
 - QA verdict; review verdict, with open findings by severity
 open_items:
 - risks, follow-ups, and decisions the client must make, each with a recommended option
+guard:
+- `cerber`'s attestation: halts with client decisions, waivers used and the step each covered, notes
 
 ## Story
 <<< Paste the story as plain text here. Replace this line entirely. >>>

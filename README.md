@@ -22,11 +22,15 @@ AI-Hub is a curated collection of AI artifacts, patterns, and frameworks focused
 - [Safety policy](knowledge/safety-policy.md) — operational guardrails for every agent, prompt, and skill
 - [Orchestrated delivery](workflows/orchestrated-delivery.md) — triage, design, client gate, parallel build, panel verification
 - [Orchestrator agent](agents/orchestrator-agent.md) — owns a request end to end and is the only role that talks to the client
-- [Delivery protocol](knowledge/orchestrated-delivery-protocol.md) — packets, returns, budgets, and loop limits
+- [Delivery protocol](knowledge/orchestrated-delivery-protocol.md) — packets, returns, budgets, loop limits, and guarded execution
+- [Cerber agent](agents/cerber-agent.md) — execution guardian for every multi-agent run: halts on instruction or safety violations, questions the agent, and asks you
+- [Guarded execution](workflows/guarded-execution.md) — `/cerber`: arm, gate, audit side by side, freeze on `HALT`, interrogate, decide
 - [Project evaluation](prompts/project-evaluation.md) — Principal-Engineer codebase audit across 14 criteria
 - [Documentation evaluation](prompts/documentation-evaluation.md) — documentation-only audit of human onboarding and AI friendliness across 8 criteria
+- [Open-source safety evaluation](prompts/open-source-safety-evaluation.md) — `/safety-check`: can a downloaded project be run locally? Every dependency marked; auto-execution, network, telemetry, tracking, and credential access checked; SAFE-to-UNSAFE verdict
 - [Story completion evaluation](prompts/story-development-completion-evaluation.md) — is the story implemented, and is every criterion met
 - [Bug fix diagnosis and resolution](prompts/bug-fix-diagnosis-and-resolution.md) — triage, root cause, gated fix
+- [AI workspace setup](prompts/ai-workspace-setup.md) — `/setup-ai`: a self-contained `.ai/` copied from this hub, a root `AGENTS.md` with the Principal Software Engineer and AI expert perspective, and thin tool adapters, merging existing AI tool rules
 - [Repository knowledge graph creation](prompts/repository-knowledge-graph-creation.md) — a `docs/` knowledge base, a `README.md` and `docs/` per project, and a docs-first `AGENTS.md`, so agents navigate any repository without searching it all
 
 ## Tool adapters
@@ -38,3 +42,6 @@ Thin, tool-specific adapters. They point back to [AI.md](AI.md) and the role fil
 - [`.coding-assistant/context.md`](.coding-assistant/context.md) — short purpose context
 - `.cursor/agents/`, `.claude/agents/`, `.codex/agents/` — agent adapters, one thin file per role
 - `.claude/skills/orchestrate/`, `.agents/skills/orchestrate/` — the `/orchestrate` entry skill
+- `.claude/skills/cerber/`, `.agents/skills/cerber/` — the `/cerber` entry skill for guarded multi-agent runs
+- `.claude/skills/setup-ai/`, `.agents/skills/setup-ai/` — the `/setup-ai` entry skill; copy both folders to `~/.claude/skills/` and `~/.agents/skills/` to use it in any folder
+- `.claude/skills/safety-check/`, `.agents/skills/safety-check/` — the `/safety-check` entry skill; install it the same way as `/setup-ai`

@@ -10,8 +10,8 @@ tags:
   - quality
   - production-readiness
 status: draft
-version: 0.7.0
-last_reviewed: 2026-11-05
+version: 0.7.1
+last_reviewed: 2026-11-26
 capabilities:
   - read-files
   - edit-files
@@ -44,6 +44,7 @@ A single-pass review prompt that has the executor act as a Principal Engineer, A
 - A specific defect needs diagnosis — use [bug-fix-diagnosis-and-resolution.md](./bug-fix-diagnosis-and-resolution.md).
 - Agents need a reusable map of the repository — use [repository-knowledge-graph-creation.md](./repository-knowledge-graph-creation.md).
 - Only the documentation and its AI friendliness need judging — use [documentation-evaluation.md](./documentation-evaluation.md).
+- The question is whether a downloaded open-source project is safe to install and run — use [open-source-safety-evaluation.md](./open-source-safety-evaluation.md).
 
 ## Inputs
 
@@ -186,4 +187,5 @@ After the Result Header through Step 6 are complete, write that same Markdown (R
 - [../knowledge/safety-policy.md](../knowledge/safety-policy.md) — invoked directly by the prompt for destructive operations, untrusted input, and secrets.
 - [repository-knowledge-graph-creation.md](./repository-knowledge-graph-creation.md) — build a reusable map when the audit will be repeated.
 - [documentation-evaluation.md](./documentation-evaluation.md) — a deeper, documentation-only audit of what criterion 12 covers here.
+- [open-source-safety-evaluation.md](./open-source-safety-evaluation.md) — `/safety-check`: a static run-locally safety audit of untrusted projects, deeper than criterion 6 here.
 - [../agents/solution-architect-agent.md](../agents/solution-architect-agent.md) — turns audit findings into a remediation plan.

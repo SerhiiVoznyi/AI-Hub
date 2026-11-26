@@ -7,8 +7,8 @@ tags:
   - entry-point
   - conventions
 status: reviewed
-version: 2.0.0
-last_reviewed: 2026-11-04
+version: 2.1.1
+last_reviewed: 2026-11-26
 capabilities: []
 inputs:
   - any assistant or tool loading repository instructions
@@ -46,6 +46,9 @@ Thin tool adapters, which point here and must not become alternate sources of tr
 - [`.cursor/rules/ai-hub.mdc`](.cursor/rules/ai-hub.mdc)
 - [`.coding-assistant/instructions.md`](.coding-assistant/instructions.md) and [`.coding-assistant/context.md`](.coding-assistant/context.md)
 - `.cursor/agents/`, `.claude/agents/`, `.codex/agents/`, `.claude/skills/orchestrate/`, `.agents/skills/orchestrate/` — agent adapters per tool
+- `.claude/skills/cerber/`, `.agents/skills/cerber/` — the `/cerber` entry skill for [workflows/guarded-execution.md](workflows/guarded-execution.md)
+- `.claude/skills/setup-ai/`, `.agents/skills/setup-ai/` — the `/setup-ai` entry skill for [prompts/ai-workspace-setup.md](prompts/ai-workspace-setup.md)
+- `.claude/skills/safety-check/`, `.agents/skills/safety-check/` — the `/safety-check` entry skill for [prompts/open-source-safety-evaluation.md](prompts/open-source-safety-evaluation.md)
 
 ## Artifact Schema
 
@@ -92,7 +95,7 @@ outputs:
 4. Version and review artifacts over time as capabilities evolve.
 5. [knowledge/safety-policy.md](knowledge/safety-policy.md) is the single source of operational guardrails. Agents, prompts, and skills reference it instead of restating its clauses.
 6. [knowledge/scoped-context-discipline.md](knowledge/scoped-context-discipline.md) is the single source of rules for what may be read or searched into context.
-7. [knowledge/orchestrated-delivery-protocol.md](knowledge/orchestrated-delivery-protocol.md) is the single source of multi-role coordination rules: topology, packets, budgets, output economy, and loop limits.
+7. [knowledge/orchestrated-delivery-protocol.md](knowledge/orchestrated-delivery-protocol.md) is the single source of multi-role coordination rules: topology, packets, budgets, output economy, loop limits, and guarded execution.
 8. Default coding style for TypeScript and Node.js is object-oriented, with constructor-injected classes; see [skills/typescript-oop-design.md](skills/typescript-oop-design.md). The .NET equivalent is [skills/dotnet-10-csharp-oop-design.md](skills/dotnet-10-csharp-oop-design.md).
 9. Prompts run as a single executor acting as a Principal Software Engineer: evidence-cited, scoped, and gated before any change. Multi-role delivery lives in [agents/](agents/README.md), sequenced by [workflows/orchestrated-delivery.md](workflows/orchestrated-delivery.md). Agents reuse the prompts as procedures rather than duplicating them.
 10. Agent files stay executor-agnostic: no vendor names, no tool-specific tool names, no absolute paths. Each links the protocol, the safety policy, and the skills it loads.

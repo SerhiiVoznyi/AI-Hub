@@ -34,6 +34,15 @@ Role-independent of any stack; used by the team in [../agents/README.md](../agen
 | [performance-review.md](./performance-review.md) | Complexity, I/O and query patterns, allocation, concurrency, caching, with measurement |
 | [test-suite-quality-review.md](./test-suite-quality-review.md) | Whether tests would fail if behavior broke: assertions, coverage, seams, flakiness |
 
+### Guard
+
+Used by [../agents/cerber-agent.md](../agents/cerber-agent.md) in [../workflows/guarded-execution.md](../workflows/guarded-execution.md).
+
+| Skill | Purpose |
+| --- | --- |
+| [instruction-compliance-check.md](./instruction-compliance-check.md) | Check a dispatch, gated step, return, or change set against the binding instructions; classify each finding halt or note |
+| [violation-interrogation.md](./violation-interrogation.md) | Ask the agent behind a halted step why, test the answer against the evidence, frame the client's decision |
+
 ### Context economy
 
 | Skill | Purpose |
@@ -41,6 +50,18 @@ Role-independent of any stack; used by the team in [../agents/README.md](../agen
 | [token-budget-planning.md](./token-budget-planning.md) | Effort, context, and stop rules per step, so spend tracks risk |
 | [context-pack-construction.md](./context-pack-construction.md) | Pointer sets that let another role start without re-exploring |
 | [artifact-token-audit.md](./artifact-token-audit.md) | Waste in instruction artifacts, with savings and the cost of each cut |
+
+### AI workspace
+
+Used by [../prompts/ai-workspace-setup.md](../prompts/ai-workspace-setup.md) to set up `.ai/` and `AGENTS.md` in a target folder.
+
+| Skill | Purpose |
+| --- | --- |
+| [ai-artifact-discovery.md](./ai-artifact-discovery.md) | Roots, git boundaries, projects, stacks, commands, and existing AI instruction files |
+| [instruction-merge.md](./instruction-merge.md) | Atomic directives from many tools, verified, strictest wins, every line traced |
+| [hub-catalog-vendoring.md](./hub-catalog-vendoring.md) | Copy the hub catalog and team adapters by command, with a hash lock that keeps local edits |
+| [agents-md-authoring.md](./agents-md-authoring.md) | Lean root and nested `AGENTS.md`: owner-kept Perspective plus a managed map block |
+| [tool-adapter-generation.md](./tool-adapter-generation.md) | Sibling `CLAUDE.md`, team adapters, and approved conversions of tool files, with backups |
 
 ### Frontend (stack-agnostic)
 

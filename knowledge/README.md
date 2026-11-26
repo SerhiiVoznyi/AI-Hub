@@ -12,7 +12,11 @@ New knowledge docs: copy [../templates/knowledge-template.md](../templates/knowl
 | --- | --- |
 | [safety-policy.md](./safety-policy.md) | Operational guardrails: destructive operations, secrets, scope and approvals, supply chain, AWS, untrusted input, coding posture |
 | [scoped-context-discipline.md](./scoped-context-discipline.md) | What may be read or searched into context, and how to bound it |
-| [orchestrated-delivery-protocol.md](./orchestrated-delivery-protocol.md) | Delivery topology, dispatch packet, return packages, budgets, output economy, rework limits, final report |
+| [orchestrated-delivery-protocol.md](./orchestrated-delivery-protocol.md) | Delivery topology, dispatch packet, return packages, budgets, output economy, rework limits, final report, guarded execution |
+| [principal-perspective.md](./principal-perspective.md) | The default role for every conversation: Principal Software Engineer and AI expert, and the role-override rule |
+| [instruction-precedence.md](./instruction-precedence.md) | Which instruction wins at runtime, and strictest-wins rules for merging instruction files |
+| [ai-workspace-contract.md](./ai-workspace-contract.md) | What `/setup-ai` produces: `.ai/` layout, ownership and lock, managed blocks, file shapes, roots, validation |
+| [ai-tool-artifact-catalog.md](./ai-tool-artifact-catalog.md) | Where each AI tool keeps instructions, how it scopes them, and the pointer that replaces them |
 
 ## Who should link what
 
@@ -20,7 +24,9 @@ New knowledge docs: copy [../templates/knowledge-template.md](../templates/knowl
 | --- | --- |
 | Anything that changes systems | [safety-policy.md](./safety-policy.md) |
 | Anything that reads a repository | [scoped-context-discipline.md](./scoped-context-discipline.md) |
-| Any role in [../agents/](../agents/README.md) | all three |
+| Any role in [../agents/](../agents/README.md) | [safety-policy.md](./safety-policy.md), [scoped-context-discipline.md](./scoped-context-discipline.md), [orchestrated-delivery-protocol.md](./orchestrated-delivery-protocol.md) |
+| Anything that sets up or merges AI instructions in a target | [ai-workspace-contract.md](./ai-workspace-contract.md), [instruction-precedence.md](./instruction-precedence.md), [ai-tool-artifact-catalog.md](./ai-tool-artifact-catalog.md) |
+| A workspace's `AGENTS.md` Perspective | [principal-perspective.md](./principal-perspective.md) |
 
 Cite a clause by number — "safety policy rule 12" — rather than quoting it.
 

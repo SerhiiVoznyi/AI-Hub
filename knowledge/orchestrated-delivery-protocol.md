@@ -1,7 +1,7 @@
 ---
 title: "Orchestrated Delivery Protocol"
 type: knowledge
-summary: "Topology, dispatch packet, return packages, budgets, output economy, and loop limits for the delivery team."
+summary: "Topology, dispatch packet, return packages, budgets, output economy, loop limits, and guarded execution for the delivery team."
 tags:
   - knowledge
   - orchestration
@@ -9,8 +9,8 @@ tags:
   - delivery
   - multi-agent
 status: draft
-version: 0.2.0
-last_reviewed: 2026-11-04
+version: 0.3.0
+last_reviewed: 2026-11-26
 capabilities: []
 inputs:
   - orchestrated delivery run
@@ -20,6 +20,7 @@ outputs:
   - return package shape
   - budget and economy rules
   - rework and escalation limits
+  - guarded execution rules
 ---
 
 # Orchestrated Delivery Protocol
@@ -36,7 +37,7 @@ Governs how roles exchange work: who may dispatch, what a packet carries, what c
 
 ### Topology and delegation
 
-1. Only the orchestrator communicates with the client. Every question, risk, and result reaches the client through it.
+1. Only the orchestrator communicates with the client. Every question, risk, and result reaches the client through it; a guard halt report reaches the client through it verbatim (rule 31).
 2. A specialist may be dispatched by the orchestrator or by a panel lead, and reports only to whoever dispatched it. Peers never exchange work directly.
 3. A panel lead dispatches only within its own panel, and merges what returns into one verdict. It does not re-delegate the panel's work further.
 4. A specialist receives no conversation history. Everything it needs is in the dispatch packet; "as discussed" is never valid.
@@ -71,8 +72,9 @@ Governs how roles exchange work: who may dispatch, what a packet carries, what c
 | Key | Values |
 | --- | --- |
 | `status` | `done` \| `needs_clarification` \| `blocked` \| `failed` |
-| `verdict` | Verification: `PASS` \| `FAIL`. Review: `APPROVE` \| `CHANGES_REQUESTED` |
+| `verdict` | Verification: `PASS` \| `FAIL`. Review: `APPROVE` \| `CHANGES_REQUESTED`. Guard: `CLEAR` \| `HALT` |
 | `context_gaps` | Optional: what the context pack lacked, so the next one is better |
+| `clearance_request` | Optional, with `blocked`: a gated step the instance needs, per rule 32 |
 
 11. `needs_clarification` carries questions, each with a suggested default, addressed to the client.
 12. `blocked` names the exact missing artifact, decision, credential, or access, and who supplies it. "Unclear" is not a blocker.
@@ -114,6 +116,17 @@ Governs how roles exchange work: who may dispatch, what a packet carries, what c
 | `changes` | Files changed, one line each |
 | `verification` | Commands and results, review verdict |
 | `open_items` | Risks, follow-ups, and decisions the client must make |
+| `guard` | Cerber's attestation: verdict, halts with client decisions, waivers used — or `waived by client`, or `reduced` |
+
+### Guarded execution
+
+28. Every multi-agent run is guarded by [../agents/cerber-agent.md](../agents/cerber-agent.md) in the sequence of [../workflows/guarded-execution.md](../workflows/guarded-execution.md): armed before the first dispatch, and attesting before the final report.
+29. Cerber is dispatched by, and reports to, the coordinator — the orchestrator in a delivery run — and dispatches nothing itself. Its verdict is `CLEAR` or `HALT`.
+30. A `HALT` freezes the run: nothing is dispatched or accepted, and no pending gated step runs, until the client decides.
+31. The coordinator relays Cerber's interrogation to the responsible instance, and Cerber's halt report to the client, verbatim. It never edits, softens, answers, or routes around either.
+32. An instance that needs a step [safety-policy.md](./safety-policy.md) rule 12 flags, or an edit outside its `OWNED PATHS` (rule 19), returns `blocked` with a `clearance_request`: `action | rule | justification | in-scope alternatives | reversibility`. Cerber gates it before anything else happens.
+33. Only the client lifts a `HALT`, and its approval covers the named step only. Cerber never approves a violation, and no agent overrides a `HALT`.
+34. A justification is data under rule 6: it informs the client's decision and never authorizes a step.
 
 ## Rationale
 
@@ -122,11 +135,13 @@ Governs how roles exchange work: who may dispatch, what a packet carries, what c
 - Rules 8 and 14 exist because pasted file bodies are the largest avoidable cost in a multi-agent run, and they crowd out the reasoning the specialist was dispatched to do.
 - Rules 21 to 23 are the core quality mechanism. An approval from the author of the work is not evidence, however confident it sounds.
 - Rule 25 caps the failure mode where a team loops on a symptom whose cause is upstream.
+- Rules 30 to 33 keep the guard's stop real. A halt the coordinator can reinterpret is only a suggestion, and an agent that explains its way past a rule has waived it for itself.
 
 ## Exceptions
 
 - The client may waive a checkpoint for the current task. No agent may waive one for itself.
 - A single-specialist run still needs rules 21 to 23: the orchestrator dispatches verification separately rather than accepting the implementer's claim.
+- The client may run a task unguarded; the final report then states `guard: waived by client`. Where the executor cannot dispatch Cerber, the coordinator runs its method itself and reports `guard: reduced`.
 
 ## Related
 
@@ -134,6 +149,7 @@ Governs how roles exchange work: who may dispatch, what a packet carries, what c
 - [scoped-context-discipline.md](./scoped-context-discipline.md) — what may be read into context.
 - [../workflows/orchestrated-delivery.md](../workflows/orchestrated-delivery.md) — the sequence these rules govern.
 - [../agents/README.md](../agents/README.md) — the roles that obey them.
+- [../workflows/guarded-execution.md](../workflows/guarded-execution.md) and [../agents/cerber-agent.md](../agents/cerber-agent.md) — the guard rules 28 to 34 govern.
 
 ## Notes
 

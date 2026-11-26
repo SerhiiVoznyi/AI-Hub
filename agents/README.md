@@ -30,6 +30,14 @@ The lead triages each change set and runs only the specialists the diff needs, i
 | [performance-reviewer-agent.md](./performance-reviewer-agent.md) | Complexity, I/O and query patterns, allocation, concurrency, caching | read, run | deep |
 | [test-quality-reviewer-agent.md](./test-quality-reviewer-agent.md) | Assertion strength, criterion coverage, seams, flakiness | read, run | standard |
 
+## Guard
+
+Every multi-agent run — orchestrated or ad hoc, with hub agents or any others — runs under Cerber, per [../workflows/guarded-execution.md](../workflows/guarded-execution.md). Start a guarded run of anything with `/cerber`; `/orchestrate` arms Cerber itself.
+
+| Agent | Role | Capabilities | Effort |
+| --- | --- | --- | --- |
+| [cerber-agent.md](./cerber-agent.md) | Execution guardian: armed before the first dispatch, gates write waves and clearance requests, audits returns side by side, halts on violations, has the responsible agent questioned, and puts a halt report to the client through the coordinator | read, run | deep |
+
 ## How the team works
 
 - Hub and spoke: only the orchestrator talks to the client. A specialist is dispatched by the orchestrator or by the panel lead, and reports only to whoever dispatched it.
@@ -37,12 +45,14 @@ The lead triages each change set and runs only the specialists the diff needs, i
 - Context travels as pointers, not pasted file bodies, and budgets carry explicit stop rules.
 - Verification is independent: verifiers get the criteria and the diff, never the implementer's narrative.
 - Rework is bounded; after two failed rounds on one issue the run replans or escalates.
+- The run is guarded: Cerber is armed before the first dispatch, a `HALT` freezes the run, and only the client lifts it, for the named step.
 
 Rules: [../knowledge/orchestrated-delivery-protocol.md](../knowledge/orchestrated-delivery-protocol.md). Sequence: [../workflows/orchestrated-delivery.md](../workflows/orchestrated-delivery.md). Guardrails: [../knowledge/safety-policy.md](../knowledge/safety-policy.md) and [../knowledge/scoped-context-discipline.md](../knowledge/scoped-context-discipline.md).
 
 ```mermaid
 flowchart TD
     Client(["Client"]) <--> Orch["orchestrator"]
+    Orch <-.->|"CLEAR or HALT"| Cerber["cerber (guard)"]
     Orch --> Task["task-analyst"]
     Orch --> BA["business-analyst"]
     Orch --> Arch["solution-architect"]
@@ -71,7 +81,7 @@ The definitions here are the single source of truth. An adapter carries only the
 | `delegate` | Agent-spawning tool added to the allowlist |
 | `ask-user` | Role runs in the main conversation rather than as a delegated agent |
 
-Adapter folders: `.cursor/agents/`, `.claude/agents/`, `.codex/agents/`, and the `orchestrate` entry skill under `.claude/skills/` and `.agents/skills/`. Keep them thin; never let one become a second role definition.
+Adapter folders: `.cursor/agents/`, `.claude/agents/`, `.codex/agents/`, and the `orchestrate` and `cerber` entry skills under `.claude/skills/` and `.agents/skills/`. Keep them thin; never let one become a second role definition.
 
 ---
 
