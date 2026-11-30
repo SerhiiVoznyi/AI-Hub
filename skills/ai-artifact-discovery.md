@@ -8,8 +8,8 @@ tags:
   - workspace
   - setup
 status: draft
-version: 0.1.0
-last_reviewed: 2026-11-24
+version: 0.2.0
+last_reviewed: 2026-11-26
 capabilities:
   - read-files
 inputs:
@@ -42,7 +42,7 @@ Build the cited inventory an AI workspace setup starts from: which folder is the
   - the target root folder, readable
   - the hub path, to rule out the hub as the target
 - Optional:
-  - an existing `.ai/hub-lock.json`, `.ai/context/`, or `docs/README.md` to start from
+  - an existing `.ai/AI.md` with an `ai` block, `.ai/context/`, or `docs/README.md` to start from
 
 ## Method
 
@@ -53,7 +53,7 @@ Build the cited inventory an AI workspace setup starts from: which folder is the
 5. **Commands.** Cite install, build, test, lint, and run from manifest scripts, task runners, or CI steps; write `unknown` when nothing shows one.
 6. **Convention configs.** List lint, format, compiler, editor, and test configs by path (`.editorconfig`, `eslint.config.*`, `.prettierrc*`, `tsconfig*.json`, `Directory.Build.props`, `.ruff.toml`, and the like). The merge reads them as evidence; list them only, here.
 7. **AI artifacts.** Search every location in [../knowledge/ai-tool-artifact-catalog.md](../knowledge/ai-tool-artifact-catalog.md), case-insensitively, inside the root and outside independent roots. Record each hit's tool, class (source, personal, or config), scope frontmatter, and line count. Read the frontmatter only at this step.
-8. **Existing workspace.** Note `.ai/`, `.ai/hub-lock.json`, managed markers in `AGENTS.md`, `.ai/AI.md`, and `.ai/README.md`, other generators' blocks (`kb:begin`), and a `docs/README.md` knowledge base.
+8. **Existing workspace.** Note `.ai/`, managed markers in `AGENTS.md`, `.ai/AI.md`, and `.ai/README.md` (a well-formed `ai` block in `.ai/AI.md` means UPDATE), other generators' blocks (`kb:begin`), and a `docs/README.md` knowledge base.
 9. **Mode.** Apply contract rule 24: CREATE, ADOPT, UPDATE, or BLOCKED, with the reason.
 10. **Stop** once every inventory section is filled or marked none. Do not open source code beyond the entry points that confirm a project's type.
 
@@ -76,7 +76,7 @@ Inventory shape, in this order:
 | Commands | Per project or repository-wide, cited |
 | Convention configs | Paths |
 | AI artifacts | Path, tool, class, scope, lines |
-| Existing workspace | `.ai/` contents, lock, markers, `kb` block, `docs/` knowledge base |
+| Existing workspace | `.ai/` contents, `ai` markers, `kb` block, `docs/` knowledge base |
 | Skipped | Secret-bearing and excluded paths, names only |
 
 ## Failure Modes
@@ -89,7 +89,7 @@ Inventory shape, in this order:
 ## Related
 
 - [instruction-merge.md](./instruction-merge.md) — consumes the AI artifacts list.
-- [hub-catalog-vendoring.md](./hub-catalog-vendoring.md) — uses the mode and the existing lock.
+- [hub-catalog-vendoring.md](./hub-catalog-vendoring.md) — uses the mode.
 - [../knowledge/ai-tool-artifact-catalog.md](../knowledge/ai-tool-artifact-catalog.md) — the locations step 7 searches.
 
 ## Safety

@@ -8,7 +8,7 @@ tags:
   - workspace
   - setup
 status: draft
-version: 0.2.0
+version: 0.3.0
 last_reviewed: 2026-11-26
 capabilities:
   - read-files
@@ -56,7 +56,7 @@ Make every selected tool reach the single source in `.ai/` through files it alre
    - One exists and conversion is approved: back it up, then write `@AGENTS.md`, followed only by directives the merge marked adapter-only for Claude.
    - Otherwise, report it with the import line to add.
    Claude reads `AGENTS.md` natively only when no `CLAUDE.md` exists above it, so the import keeps every level reachable.
-3. **Team adapters** (when `TEAM` is on). Run [hub-catalog-vendoring.md](./hub-catalog-vendoring.md) with `-Adapters` set to the selection. It copies the hub's subagent, `/orchestrate`, and `/cerber` adapters, rewrites their hub paths into `.ai/`, binds `AGENTS.md`, and locks them. Adapters for roles merged from the project are written by hand in the same shape, with permissions derived from the role's `capabilities` per [../agents/README.md](../agents/README.md).
+3. **Team adapters** (when `TEAM` is on). Run [hub-catalog-vendoring.md](./hub-catalog-vendoring.md) with `-Adapters` set to the selection. It copies the hub's subagent, `/orchestrate`, and `/cerber` adapters, rewrites their hub paths into `.ai/`, binds `AGENTS.md`, and keeps them as read-only mirrors. List every hand-written adapter in the `.ai/README.md` project table, so the sync does not report it as an orphan. Adapters for roles merged from the project are written by hand in the same shape, with permissions derived from the role's `capabilities` per [../agents/README.md](../agents/README.md).
 4. **Convert originals.** For each approved source whose directives all have a disposition, back it up, then write the pointer form from [../knowledge/ai-tool-artifact-catalog.md](../knowledge/ai-tool-artifact-catalog.md). Keep only the routing frontmatter the tool needs (catalog rule 5). Files the catalog says to remove are deleted after backup. Superseded files from a merged nested `.ai/` are deleted the same way, and the folder gets a nested `AGENTS.md` per [agents-md-authoring.md](./agents-md-authoring.md).
 5. **Keep mode.** With `CONVERT_SOURCES: keep`, change nothing. List each original with the one-line pointer a human should add.
 6. **Never touch** personal files, config files, files inside independent roots, or the adapters of tools outside the selection.
@@ -116,7 +116,7 @@ Read .ai/skills/artbook-spreads/SKILL.md and follow it.
 
 - [../knowledge/ai-tool-artifact-catalog.md](../knowledge/ai-tool-artifact-catalog.md) — pointer forms and what never to convert.
 - [../knowledge/ai-workspace-contract.md](../knowledge/ai-workspace-contract.md) — conversion approval and backups (rules 19 to 23).
-- [hub-catalog-vendoring.md](./hub-catalog-vendoring.md) — writes and locks the team adapters.
+- [hub-catalog-vendoring.md](./hub-catalog-vendoring.md) — writes and mirrors the team adapters.
 
 ## Safety
 

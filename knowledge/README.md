@@ -15,7 +15,7 @@ New knowledge docs: copy [../templates/knowledge-template.md](../templates/knowl
 | [orchestrated-delivery-protocol.md](./orchestrated-delivery-protocol.md) | Delivery topology, dispatch packet, return packages, budgets, output economy, rework limits, final report, guarded execution |
 | [principal-perspective.md](./principal-perspective.md) | The default role for every conversation: Principal Software Engineer and AI expert, and the role-override rule |
 | [instruction-precedence.md](./instruction-precedence.md) | Which instruction wins at runtime, and strictest-wins rules for merging instruction files |
-| [ai-workspace-contract.md](./ai-workspace-contract.md) | What `/setup-ai` produces: `.ai/` layout, ownership and lock, managed blocks, file shapes, roots, validation |
+| [ai-workspace-contract.md](./ai-workspace-contract.md) | What `/setup-ai` produces: `.ai/` layout, ownership and sync, managed blocks, file shapes, roots, validation |
 | [ai-tool-artifact-catalog.md](./ai-tool-artifact-catalog.md) | Where each AI tool keeps instructions, how it scopes them, and the pointer that replaces them |
 
 ## Who should link what

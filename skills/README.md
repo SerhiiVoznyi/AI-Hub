@@ -59,7 +59,7 @@ Used by [../prompts/ai-workspace-setup.md](../prompts/ai-workspace-setup.md) to 
 | --- | --- |
 | [ai-artifact-discovery.md](./ai-artifact-discovery.md) | Roots, git boundaries, projects, stacks, commands, and existing AI instruction files |
 | [instruction-merge.md](./instruction-merge.md) | Atomic directives from many tools, verified, strictest wins, every line traced |
-| [hub-catalog-vendoring.md](./hub-catalog-vendoring.md) | Copy the hub catalog and team adapters by command, with a hash lock that keeps local edits |
+| [hub-catalog-vendoring.md](./hub-catalog-vendoring.md) | Copy the hub catalog and team adapters by command as read-only mirrors |
 | [agents-md-authoring.md](./agents-md-authoring.md) | Lean root and nested `AGENTS.md`: owner-kept Perspective plus a managed map block |
 | [tool-adapter-generation.md](./tool-adapter-generation.md) | Sibling `CLAUDE.md`, team adapters, and approved conversions of tool files, with backups |
 

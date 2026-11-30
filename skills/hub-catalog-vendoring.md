@@ -1,14 +1,14 @@
 ---
 title: "Hub Catalog Vendoring"
 type: skill
-summary: "Copy the hub catalog and team adapters into a target .ai/ by shell command, track every file in hub-lock.json, and never overwrite local edits."
+summary: "Copy the hub catalog and team adapters into a target .ai/ by shell command as read-only mirrors, comparing with the hub instead of keeping a lock."
 tags:
   - skills
   - vendoring
   - workspace
   - setup
 status: draft
-version: 0.2.0
+version: 0.3.0
 last_reviewed: 2026-11-26
 capabilities:
   - read-files
@@ -21,19 +21,18 @@ inputs:
 outputs:
   - sync plan classified per file
   - copied catalog and team adapters
-  - hub-lock.json
 ---
 
 # Hub Catalog Vendoring
 
 ## Summary
 
-Make a target's `.ai/` a faithful copy of the hub catalog, and keep it that way across reruns, without passing file bodies through the executor's context. One command plans the sync and classifies every file. After approval, the same command with `-Apply` copies, rewrites team adapters (subagents, `/orchestrate`, and `/cerber`) to point into `.ai/`, and records hashes in `.ai/hub-lock.json`.
+Make a target's `.ai/` a faithful mirror of the hub catalog, and keep it that way across reruns, without passing file bodies through the executor's context. One command plans the sync by comparing every path with the hub. After approval, the same command with `-Apply` copies the new and changed files and rewrites the team adapters (subagents, `/orchestrate`, and `/cerber`) to point into `.ai/`. No lock or hash file is written: the hub is the only reference, and copied files are read-only.
 
 ## Use When
 
 - [../prompts/ai-workspace-setup.md](../prompts/ai-workspace-setup.md) reaches its sync step, in CREATE, ADOPT, or UPDATE mode.
-- A workspace needs its copied hub files refreshed after the hub changed.
+- A workspace needs its mirrors refreshed after the hub changed.
 
 ## Do Not Use When
 
@@ -51,18 +50,18 @@ Make a target's `.ai/` a faithful copy of the hub catalog, and keep it that way 
 ## Method
 
 1. Save the Reference script to a temporary file outside the target, for example in the system temp folder. Never copy it into the target or the hub.
-2. **Plan.** Run it without `-Apply`. Its output counts each class and lists every `collision`, `kept-modified`, and `removed` path. Classes follow [../knowledge/ai-workspace-contract.md](../knowledge/ai-workspace-contract.md) rule 10.
-3. Put the counts and the listed paths into the approval gate. A `collision` is never overwritten. If its content is a project artifact worth keeping, rename it under the contract's rule 7 and rerun the plan.
-4. **Apply.** After approval, run the same command with `-Apply`. It writes only `new` and `update` files, then rewrites the lock if its file map changed.
-5. **Removals.** For each approved `removed` path, back it up per [tool-adapter-generation.md](./tool-adapter-generation.md), delete it, and run the plan once more. The entry then drops out of the lock.
-6. **Verify.** Run the plan a final time. Expect only `unchanged`, plus the `kept-modified` and `collision` paths already reported.
+2. **Plan.** Run it without `-Apply`. It decides UPDATE mode from a well-formed `ai` block in `.ai/AI.md`, then classifies every path per [../knowledge/ai-workspace-contract.md](../knowledge/ai-workspace-contract.md) rule 10. Its output counts each class and lists every `update`, `collision`, and `orphan` path.
+3. Put the counts and the listed paths into the approval gate. A `collision` is never overwritten. If its content is a project artifact worth keeping, rename it under the contract's rule 7 and plan again. An `update` overwrites a mirror; name each one so the user sees which local edits will be lost.
+4. **Apply.** After approval, run the same command with `-Apply`. It writes only `new` and `update` files.
+5. **Orphans.** For each approved `orphan`, back it up per [tool-adapter-generation.md](./tool-adapter-generation.md), delete it, and plan once more.
+6. **Verify.** Plan a final time. Expect only `unchanged`, plus the `collision` and `orphan` paths already reported.
 7. Delete the temporary script.
 
 ## Quality Bar
 
 - The final plan shows no `new` or `update` entries.
-- No file outside the lock, and no `kept-modified` or `collision` file, changed during apply.
-- `hub-lock.json` has sorted keys, no dates, and a hash for every copied file and adapter.
+- No `collision` file, and no project-owned file listed in `.ai/README.md`, changed during apply.
+- No lock, hash, or date file was written into the target.
 - No hub file body was read into the executor's context to copy it.
 
 ## Reference
@@ -81,20 +80,29 @@ $Hub = (Resolve-Path -LiteralPath $Hub).Path.TrimEnd('\', '/')
 $Target = $Target.TrimEnd('\', '/')
 $hubFwd = $Hub.Replace('\', '/')
 $ai = Join-Path $Target '.ai'
-$lockPath = Join-Path $ai 'hub-lock.json'
 $utf8 = New-Object System.Text.UTF8Encoding $false
 $sha = [System.Security.Cryptography.SHA256]::Create()
 $Adapters = @($Adapters | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
+$catalog = 'agents', 'skills', 'prompts', 'workflows', 'knowledge', 'templates'
 
 function HashBytes([byte[]] $b) { -join ($sha.ComputeHash($b) | ForEach-Object { $_.ToString('x2') }) }
 function HashFile([string] $p) { if (Test-Path -LiteralPath $p -PathType Leaf) { HashBytes ([IO.File]::ReadAllBytes($p)) } }
-function RelOf([string] $full) { $full.Substring($Hub.Length + 1).Replace('\', '/') }
+function RelOf([string] $root, [string] $full) { $full.Substring($root.Length + 1).Replace('\', '/') }
+
+# Mode (AI workspace contract rule 24): UPDATE once .ai/AI.md carries a well-formed ai block.
+$aiMd = Join-Path $ai 'AI.md'
+$isUpdate = $false
+if (Test-Path -LiteralPath $aiMd) {
+  $t = [IO.File]::ReadAllText($aiMd)
+  $b = $t.IndexOf('<!-- ai:begin'); $e = $t.IndexOf('<!-- ai:end -->')
+  $isUpdate = ($b -ge 0) -and ($e -gt $b) -and ($t.LastIndexOf('<!-- ai:begin') -eq $b)
+}
 
 # Sources: catalog files keep their bytes; team adapters point into .ai/ and bind AGENTS.md.
 $items = New-Object System.Collections.ArrayList
-foreach ($f in 'agents', 'skills', 'prompts', 'workflows', 'knowledge', 'templates') {
+foreach ($f in $catalog) {
   Get-ChildItem -LiteralPath (Join-Path $Hub $f) -Recurse -File | ForEach-Object {
-    $rel = RelOf $_.FullName
+    $rel = RelOf $Hub $_.FullName
     [void]$items.Add([pscustomobject]@{ Kind = 'files'; Rel = $rel; Dest = (Join-Path $ai $rel); Bytes = [IO.File]::ReadAllBytes($_.FullName) })
   }
 }
@@ -106,39 +114,39 @@ $adapterDirs = @{
 }
 $anchor = "Resolve relative links in it from that file's folder."
 $bind = "$anchor AGENTS.md at the workspace root and the .ai/rules/ files it applies also bind you."
-foreach ($d in @($Adapters | ForEach-Object { $adapterDirs[$_] } | Sort-Object -Unique)) {
+$dirs = @($Adapters | ForEach-Object { $adapterDirs[$_] } | Sort-Object -Unique)
+foreach ($d in $dirs) {
   $src = Join-Path $Hub $d
   if (-not (Test-Path -LiteralPath $src)) { continue }
   Get-ChildItem -LiteralPath $src -Recurse -File | ForEach-Object {
-    $rel = RelOf $_.FullName
+    $rel = RelOf $Hub $_.FullName
     $text = [IO.File]::ReadAllText($_.FullName).Replace("$hubFwd/", '.ai/').Replace($anchor, $bind)
     [void]$items.Add([pscustomobject]@{ Kind = 'adapters'; Rel = $rel; Dest = (Join-Path $Target $rel); Bytes = $utf8.GetBytes($text) })
   }
-}
-
-# Previous lock.
-$old = @{ files = @{}; adapters = @{} }
-if (Test-Path -LiteralPath $lockPath) {
-  $j = Get-Content -LiteralPath $lockPath -Raw | ConvertFrom-Json
-  foreach ($k in 'files', 'adapters') { if ($j.$k) { $j.$k.PSObject.Properties | ForEach-Object { $old[$k][$_.Name] = $_.Value } } }
 }
 
 # Classify (AI workspace contract rule 10).
 $plan = New-Object System.Collections.ArrayList
 $seen = @{}
 foreach ($i in $items) {
-  $seen["$($i.Kind)|$($i.Rel)"] = $true
-  $h = HashBytes $i.Bytes; $t = HashFile $i.Dest; $l = $old[$i.Kind][$i.Rel]
-  $class = if (-not $t) { 'new' } elseif ($t -eq $h) { 'unchanged' } elseif (-not $l) { 'collision' } elseif ($t -eq $l) { 'update' } else { 'kept-modified' }
-  [void]$plan.Add([pscustomobject]@{ Kind = $i.Kind; Path = $i.Rel; Class = $class; Hash = $h; Item = $i })
+  $seen[$i.Dest.ToLowerInvariant()] = $true
+  $t = HashFile $i.Dest
+  $class = if (-not $t) { 'new' } elseif ($t -eq (HashBytes $i.Bytes)) { 'unchanged' } elseif ($isUpdate) { 'update' } else { 'collision' }
+  [void]$plan.Add([pscustomobject]@{ Kind = $i.Kind; Path = $i.Rel; Class = $class; Item = $i })
 }
-foreach ($k in 'files', 'adapters') {
-  foreach ($rel in @($old[$k].Keys)) {
-    if ($seen["$k|$rel"]) { continue }
-    $dest = if ($k -eq 'files') { Join-Path $ai $rel } else { Join-Path $Target $rel }
-    $t = HashFile $dest
-    $class = if (-not $t) { 'gone' } elseif ($t -eq $old[$k][$rel]) { 'removed' } else { 'kept-modified' }
-    [void]$plan.Add([pscustomobject]@{ Kind = $k; Path = $rel; Class = $class; Hash = $old[$k][$rel]; Item = $null })
+
+# Orphans: files in mirrored folders that the hub lacks and .ai/README.md does not list as project-owned.
+$readme = Join-Path $ai 'README.md'
+$index = if (Test-Path -LiteralPath $readme) { [IO.File]::ReadAllText($readme).Replace('\', '/') } else { '' }
+$scan = @($catalog | ForEach-Object { [pscustomobject]@{ Kind = 'files'; Root = $ai; Dir = (Join-Path $ai $_) } }) +
+        @($dirs | ForEach-Object { [pscustomobject]@{ Kind = 'adapters'; Root = $Target; Dir = (Join-Path $Target $_) } })
+foreach ($s in $scan) {
+  if (-not (Test-Path -LiteralPath $s.Dir)) { continue }
+  Get-ChildItem -LiteralPath $s.Dir -Recurse -File | ForEach-Object {
+    if ($seen[$_.FullName.ToLowerInvariant()]) { return }
+    $rel = RelOf $s.Root $_.FullName
+    if ($index.Contains($rel)) { return }
+    [void]$plan.Add([pscustomobject]@{ Kind = $s.Kind; Path = $rel; Class = 'orphan'; Item = $null })
   }
 }
 
@@ -147,45 +155,29 @@ if ($Apply) {
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $p.Item.Dest) | Out-Null
     [IO.File]::WriteAllBytes($p.Item.Dest, $p.Item.Bytes)
   }
-  $ver = 'unknown'
-  $m = Select-String -LiteralPath (Join-Path $Hub 'AI.md') -Pattern '^version:\s*(\S+)' | Select-Object -First 1
-  if ($m) { $ver = $m.Matches[0].Groups[1].Value }
-  $commit = 'unknown'
-  try { $c = git -C $Hub rev-parse --short HEAD 2>$null; if ($LASTEXITCODE -eq 0 -and $c) { $commit = "$c".Trim() } } catch { }
-  $new = [ordered]@{ schema = 1; hub = [ordered]@{ version = $ver; commit = $commit }; files = [ordered]@{}; adapters = [ordered]@{} }
-  foreach ($k in 'files', 'adapters') {
-    foreach ($p in @($plan | Where-Object { $_.Kind -eq $k } | Sort-Object Path)) {
-      if ($p.Class -in 'new', 'update', 'unchanged') { $new[$k][$p.Path] = $p.Hash }
-      elseif (($p.Class -in 'kept-modified', 'removed') -and $old[$k][$p.Path]) { $new[$k][$p.Path] = $old[$k][$p.Path] }
-    }
-  }
-  function Canon($m) { ($(foreach ($k in 'files', 'adapters') { foreach ($r in @($m[$k].Keys)) { "$k|$r|$($m[$k][$r])" } }) | Sort-Object) -join "`n" }
-  if (-not (Test-Path -LiteralPath $lockPath) -or (Canon $old) -ne (Canon $new)) {
-    New-Item -ItemType Directory -Force -Path $ai | Out-Null
-    [IO.File]::WriteAllText($lockPath, ($new | ConvertTo-Json -Depth 5), $utf8)
-  }
 }
 
-# Report: counts, then every path that needs a human decision.
+# Report: mode, counts, then every path that needs a human decision.
+'mode           ' + $(if ($isUpdate) { 'UPDATE' } else { 'CREATE or ADOPT' })
 $plan | Group-Object Class | Sort-Object Name | ForEach-Object { '{0,-14} {1}' -f $_.Name, $_.Count }
-$plan | Where-Object { $_.Class -in 'collision', 'kept-modified', 'removed' } | Sort-Object Class, Path |
+$plan | Where-Object { $_.Class -in 'update', 'collision', 'orphan' } | Sort-Object Class, Path |
   ForEach-Object { '{0,-14} {1}: {2}' -f $_.Class, $_.Kind, $_.Path }
 ```
 
-Without PowerShell, a CREATE run with no collisions can use POSIX tools. For each catalog folder, run `cp -Rn "<AI_HUB>/<folder>" "<root>/.ai/"`. Then build `hub-lock.json` from `(cd "<root>/.ai" && find agents skills prompts workflows knowledge templates -type f -exec sha256sum {} +)`. Reruns and adapters need the script.
+Without PowerShell, a CREATE run with no collisions can use POSIX tools: for each catalog folder, run `cp -R "<AI_HUB>/<folder>" "<root>/.ai/"`. Check first that none of the destination paths exist, because `cp -R` overwrites. Adapters and reruns need the script.
 
 ## Failure Modes
 
-- Copying with a recursive force-copy, which silently overwrites local edits and collisions.
+- Copying with a recursive force-copy on a first run, which silently overwrites a hand-made `.ai/` file that sits at a hub path.
 - Reading each hub file and writing it back through the editor, which costs a large share of the context and can alter bytes.
-- Writing the lock with a date or the hub commit on every run, so every rerun produces a diff.
-- Deleting `removed` files without approval and backup.
+- Editing a mirror to fit the project, then losing the edit on the next run; project changes belong in project-owned files.
+- Deleting `orphan` files without approval and backup.
 
 ## Related
 
-- [../knowledge/ai-workspace-contract.md](../knowledge/ai-workspace-contract.md) — layout, lock format, and classes (rules 5 to 11).
+- [../knowledge/ai-workspace-contract.md](../knowledge/ai-workspace-contract.md) — layout, mirrors, and classes (rules 5 to 11).
 - [tool-adapter-generation.md](./tool-adapter-generation.md) — the adapters this script does not write, and the backup procedure.
-- [ai-artifact-discovery.md](./ai-artifact-discovery.md) — supplies the mode and the existing lock.
+- [ai-artifact-discovery.md](./ai-artifact-discovery.md) — supplies the mode.
 
 ## Safety
 

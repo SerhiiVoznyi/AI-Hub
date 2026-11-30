@@ -1,7 +1,7 @@
 ---
 title: "AI Workspace Contract"
 type: knowledge
-summary: "What /setup-ai must produce in a target folder: .ai/ layout, ownership and lock file, managed blocks, file shapes, roots, modes, and validation."
+summary: "What /setup-ai must produce in a target folder: .ai/ layout, read-only hub mirrors, managed blocks, file shapes, roots, modes, and validation."
 tags:
   - knowledge
   - workspace
@@ -9,14 +9,14 @@ tags:
   - agents-md
   - contract
 status: draft
-version: 0.2.0
+version: 0.3.0
 last_reviewed: 2026-11-26
 capabilities: []
 inputs:
   - any artifact that creates, updates, or validates an AI workspace in a target folder
 outputs:
   - target layout and ownership rules
-  - lock file and managed block formats
+  - sync classes and managed block formats
   - file shapes and validation checks
 ---
 
@@ -24,7 +24,7 @@ outputs:
 
 ## Summary
 
-The contract for an **AI workspace**: a target folder that carries a self-contained `.ai/` (a copy of the hub catalog plus project-owned context and rules), a root `AGENTS.md` that maps into it, and thin tool adapters. [../prompts/ai-workspace-setup.md](../prompts/ai-workspace-setup.md) produces it; the skills it loads obey these rules.
+The contract for an **AI workspace**: a target folder that carries a self-contained `.ai/` (a read-only mirror of the hub catalog plus project-owned context and rules), a root `AGENTS.md` that maps into it, and thin tool adapters. [../prompts/ai-workspace-setup.md](../prompts/ai-workspace-setup.md) produces it; the skills it loads obey these rules.
 
 ## Scope
 
@@ -49,8 +49,7 @@ Governs what the workspace contains, who owns each file, and how reruns behave. 
    | `CLAUDE.md` | adapter | `@AGENTS.md`; one beside every generated `AGENTS.md` |
    | `.ai/AI.md` | project, managed block | Entry: load order, layout, ownership, schema, hub alias |
    | `.ai/README.md` | project, managed block | Index of everything in `.ai/` |
-   | `.ai/hub-lock.json` | sync | Hub version and a hash per copied file and adapter |
-   | `.ai/agents/`, `skills/`, `prompts/`, `workflows/`, `knowledge/`, `templates/` | hub (locked) plus project additions | The hub catalog at identical relative paths, with merged project artifacts beside it |
+   | `.ai/agents/`, `skills/`, `prompts/`, `workflows/`, `knowledge/`, `templates/` | hub (mirror) plus project additions | The hub catalog at identical relative paths, with merged project artifacts beside it |
    | `.ai/context/` | project | Cited project facts |
    | `.ai/rules/` | project | Binding project conventions |
 
@@ -58,31 +57,20 @@ Governs what the workspace contains, who owns each file, and how reruns behave. 
 7. Project artifacts merged from existing setups sit in the matching folder under a name no hub file uses; on a clash, rename the project artifact and record the rename. A skill is either `skills/<name>.md` or `skills/<name>/SKILL.md` when it ships supporting files.
 8. File and folder names are lowercase kebab-case, except `AI.md`, `README.md`, `AGENTS.md`, `CLAUDE.md`, and `SKILL.md`, which tools and copied links depend on. A project naming convention applies to project-owned files and never renames those five.
 
-### Ownership and the lock
+### Ownership and sync
 
-9. `.ai/hub-lock.json` has sorted keys and no dates, and is rewritten only when its content changes:
-
-   ```json
-   {
-     "schema": 1,
-     "hub": { "version": "<hub AI.md version>", "commit": "<short commit or unknown>" },
-     "files": { "<path relative to .ai/>": "<sha256, lowercase hex>" },
-     "adapters": { "<path relative to the target root>": "<sha256, lowercase hex>" }
-   }
-   ```
-
-10. Every sync classifies each path:
+9. Every copied hub file and team adapter is a read-only **mirror** of the hub. Never edit a mirror: put project changes in a project-owned file under a name no hub file uses (rule 7). No lock or hash file is kept; the hub itself is the reference.
+10. Every sync compares each path byte for byte with the hub (adapters after their hub paths are rewritten) and classifies it:
 
     | Class | Condition | Action |
     | --- | --- | --- |
-    | `new` | in the hub, absent in the target | copy, record hash |
-    | `update` | locked, target hash equals lock, hub hash differs | overwrite, record hash |
-    | `unchanged` | locked, all three hashes equal | nothing |
-    | `kept-modified` | locked, target hash differs from lock | keep, report |
-    | `collision` | present in the target, not locked | keep, report, never overwrite |
-    | `removed` | locked, gone from the hub | delete only if unmodified and approved, with backup |
+    | `new` | in the hub, absent in the target | copy |
+    | `update` | UPDATE mode, present in the target, differs from the hub | overwrite, report |
+    | `unchanged` | identical to the hub | nothing |
+    | `collision` | CREATE or ADOPT mode, present in the target, differs from the hub | keep, report, never overwrite; rename it per rule 7 and plan again |
+    | `orphan` | under the six catalog folders, absent from the hub, not listed as project-owned in `.ai/README.md` | keep, report; delete only with approval and backup (rule 23) |
 
-11. Sync never touches a path absent from the lock. Editing a copied hub file is allowed; it then stops receiving updates and is reported on every run.
+11. Sync writes only `new` and `update` paths, and never touches a project-owned file listed in `.ai/README.md`. An edit to a mirror is overwritten on the next UPDATE run and reported as `update`.
 12. Generated text in a project-owned file lives in exactly one managed block:
 
     ```text
@@ -102,7 +90,7 @@ Governs what the workspace contains, who owns each file, and how reruns behave. 
     - the hub alias: "In this workspace, 'AI-Hub', 'the hub', and hub-relative paths mean this `.ai/` folder; where a prompt asks for `HUB`, use it";
     - the load order: `AGENTS.md`, `context/index.md`, the `rules/` that apply, the role, then only the skills the task needs;
     - the layout table from rule 5, with owners;
-    - ownership and updates: rules 10 and 11 in one sentence each, and "rerun `/setup-ai` to refresh";
+    - ownership and updates: rules 9 and 11 in one sentence each (the copied hub folders are read-only mirrors; a rerun overwrites them), and "rerun `/setup-ai` to refresh";
     - a link to `templates/README.md` for the schema, plus the project-only types `rule` and `context`;
     - the contribution flow: copy a template, fill the frontmatter, and index the artifact in `.ai/README.md`.
 16. The `.ai/README.md` block holds:
@@ -133,17 +121,17 @@ Governs what the workspace contains, who owns each file, and how reruns behave. 
 ### Adapters and conversion
 
 19. Adapters are thin: the tool's frontmatter plus a pointer into `.ai/` by relative path, never policy. Shapes follow [ai-tool-artifact-catalog.md](./ai-tool-artifact-catalog.md) and [../skills/tool-adapter-generation.md](../skills/tool-adapter-generation.md).
-20. Team adapters (subagents, `/orchestrate`, and `/cerber`) are copied from the hub's adapter folders with hub paths rewritten into `.ai/`, and are tracked under `adapters` in the lock. `TEAM: auto` means on when the root contains at least one code project (a manifest), and off otherwise.
+20. Team adapters (subagents, `/orchestrate`, and `/cerber`) are copied from the hub's adapter folders with hub paths rewritten into `.ai/`, and are mirrors under rules 9 to 11. `TEAM: auto` means on when the root contains at least one code project (a manifest), and off otherwise.
 21. Converting an original tool file into a pointer requires approval at the gate. Back it up to `.ai-setup-backup/<YYYYMMDD-HHmm>/<original relative path>` before replacing it. With `CONVERT_SOURCES: keep`, originals stay untouched, and the report lists each one with the pointer line to add by hand.
 22. Personal and local instruction files are never merged or converted, only reported.
-23. Every deletion, whether of a hub-removed copy or a superseded nested setup file, is destructive: it needs approval and a backup.
+23. Every deletion, whether of an `orphan` mirror or a superseded nested setup file, is destructive: it needs approval and a backup.
 
 ### Run discipline
 
 24. Modes:
     - CREATE: no `.ai/` exists.
-    - ADOPT: an `.ai/` exists without `hub-lock.json`.
-    - UPDATE: `hub-lock.json` exists.
+    - ADOPT: an `.ai/` exists, and `.ai/AI.md` is missing or has no `ai` block.
+    - UPDATE: `.ai/AI.md` has a well-formed `ai` block.
     - BLOCKED: rules 1 or 2 apply; the hub or target is unreadable or unwritable; or commands cannot run. In the last case, report the exact commands to run.
 25. Nothing is written before the approval gate. The gate shows:
     - files to create and change;
@@ -153,7 +141,7 @@ Governs what the workspace contains, who owns each file, and how reruns behave. 
 26. Managed blocks carry no dates and no commit ids, so a rerun over unchanged inputs produces no diff.
 27. Validate before reporting:
     - every relative link in `.ai/`, `AGENTS.md`, and the adapters resolves;
-    - the lock matches disk for every file not reported `kept-modified`;
+    - every mirror is byte-identical to the hub, except paths reported as `collision`;
     - every source directive has a disposition;
     - every `ai` block is well formed;
     - the files written pass a secret scan;
@@ -162,7 +150,7 @@ Governs what the workspace contains, who owns each file, and how reruns behave. 
 ## Rationale
 
 - Rule 6 trades footprint for correctness. The two core contracts alone pull in about sixty files through their links.
-- Rules 10 and 11 make reruns safe without git: hashes tell an untouched copy from an edited one, so updates never destroy local work.
+- Rules 9 to 11 trade local editability for simplicity: with the hub as the only reference there is no lock to maintain or corrupt, and a rerun always converges on the hub. The cost is that an edit to a mirror is lost, so project changes must live in project-owned files.
 - Rule 14 keeps the Perspective human-owned. People tune it ("…with UX/UI expertise"), and a generator that rewrites it would erase that.
 
 ## Exceptions
