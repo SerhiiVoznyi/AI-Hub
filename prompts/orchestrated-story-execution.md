@@ -10,8 +10,8 @@ tags:
   - user-story
   - delivery
 status: draft
-version: 0.3.0
-last_reviewed: 2026-11-26
+version: 0.3.1
+last_reviewed: 2026-12-03
 capabilities:
   - read-files
   - edit-files
@@ -48,6 +48,7 @@ The executor becomes the [Orchestrator](../agents/orchestrator-agent.md) for one
 - Only feasibility is in question — use [story-acceptance-criteria-confirmation.md](./story-acceptance-criteria-confirmation.md).
 - Only completion is in question — use [story-development-completion-evaluation.md](./story-development-completion-evaluation.md).
 - A contained defect one engineer can diagnose and fix — use [bug-fix-diagnosis-and-resolution.md](./bug-fix-diagnosis-and-resolution.md). Pasted here, a defect still runs, on the shorter diagnose path.
+- The work is answering code-review comments on an existing change — use [orchestrated-review-comment-resolution.md](./orchestrated-review-comment-resolution.md).
 - The executor cannot spawn sub-agents and you need an independent verdict — the run degrades to one executor playing every role, and cannot close as delivered without your waiver.
 
 ## Inputs
@@ -258,6 +259,7 @@ guard:
 - Delegation depth is capped at two levels — orchestrator to specialist, or orchestrator to review lead to panel — because deeper chains break the single-dispatcher rule and lose traceability.
 - The business analyst and the solution architect run as single instances by design: one owner for criterion IDs, one for contracts and owned paths. Fan-out happens at build, test authoring, and review.
 - Roles are instantiated by path and their methods are never inlined, so changes to the role files, the workflow, or the protocol apply without editing this prompt. The one exception is the packet key list in the spawn brief, which mirrors the protocol; change both together.
+- [orchestrated-review-comment-resolution.md](./orchestrated-review-comment-resolution.md) runs on this prompt by path. It replaces the story input, intake gate, Method steps 1 to 3, plan, header, and final report, and extends steps 5, 7, and 9 and the pre-delivery check. Edits to any other section apply there too, and renaming a section here breaks its references.
 - This is the one prompt whose executor leads the delivery team: an entry point into the team rather than a single-executor procedure, which is why it carries `delegate` and `ask-user`.
 - The protocol's outcome set has no separate value for a client stop, so a stop at the gate closes as `BLOCKED`, with the reason under open items.
 
@@ -270,3 +272,4 @@ guard:
 - [../skills/validation-disposition.md](../skills/validation-disposition.md) — how verification outcomes are routed.
 - [story-acceptance-criteria-confirmation.md](./story-acceptance-criteria-confirmation.md) — feasibility only, single executor.
 - [story-development-completion-evaluation.md](./story-development-completion-evaluation.md) — completion only; also the fresh-session check when independence is reduced.
+- [orchestrated-review-comment-resolution.md](./orchestrated-review-comment-resolution.md) — answers code-review comments on this delivery path.

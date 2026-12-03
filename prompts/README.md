@@ -4,7 +4,7 @@
 
 Reusable prompt patterns: the copyable block, plus the wrapper that documents what it needs and what it returns.
 
-Each prompt runs as a single executor acting as a Principal Software Engineer: every claim cited, reads scoped, and any change gated behind explicit authorization. The exception is [orchestrated-story-execution.md](./orchestrated-story-execution.md): its executor is the orchestrator, which spawns the delivery team from [../agents/](../agents/README.md) and coordinates rather than implements.
+Each prompt runs as a single executor acting as a Principal Software Engineer: every claim cited, reads scoped, and any change gated behind explicit authorization. The exceptions are [orchestrated-story-execution.md](./orchestrated-story-execution.md) and [orchestrated-review-comment-resolution.md](./orchestrated-review-comment-resolution.md): their executor is the orchestrator, which spawns the delivery team from [../agents/](../agents/README.md) and coordinates rather than implements.
 
 New prompts: copy [../templates/prompt-template.md](../templates/prompt-template.md).
 
@@ -18,6 +18,7 @@ New prompts: copy [../templates/prompt-template.md](../templates/prompt-template
 | [story-acceptance-criteria-confirmation.md](./story-acceptance-criteria-confirmation.md) | Can this project build the story? Per-criterion feasibility, prerequisites, and a gated plan | read |
 | [story-development-completion-evaluation.md](./story-development-completion-evaluation.md) | Was it built? Per-criterion status with verbatim code evidence, and what is left | read |
 | [orchestrated-story-execution.md](./orchestrated-story-execution.md) | Delivers a pasted story with the agent team: the orchestrator staffs the run to the story, spawns sub-agents in waves, gates writes on approval, and closes on independent evidence | read, write, run, delegate, ask |
+| [orchestrated-review-comment-resolution.md](./orchestrated-review-comment-resolution.md) | Answers pasted code-review comments with the agent team: a ruling and a ready-to-post reply per comment, fixes only for accepted comments behind the plan gate, and independent verification | read, write, run, delegate, ask |
 | [bug-fix-diagnosis-and-resolution.md](./bug-fix-diagnosis-and-resolution.md) | Bug triage with root cause, offending-code table, and a gated fix | read, write, run |
 | [ai-workspace-setup.md](./ai-workspace-setup.md) | `/setup-ai`: gives any folder a self-contained `.ai/` copied from the hub, a root `AGENTS.md` with the Principal Software Engineer and AI expert perspective, and thin tool adapters, merging existing AI tool rules strictest-wins behind an approval gate | read, write, run, ask |
 | [repository-knowledge-graph-creation.md](./repository-knowledge-graph-creation.md) | Builds or refreshes a project root's documentation layer from the folder as it exists now — a `docs/` knowledge base with the projects table and graph, a `README.md` and `docs/` per project, and a docs-first `AGENTS.md` — so agents navigate without searching it all | read, write |
@@ -26,7 +27,7 @@ New prompts: copy [../templates/prompt-template.md](../templates/prompt-template
 
 - Skills: [../skills/README.md](../skills/README.md)
 - Contracts: [../knowledge/README.md](../knowledge/README.md)
-- Agents: [../agents/README.md](../agents/README.md) — delivery roles reuse these prompts as procedures. The business analyst runs the feasibility prompt, QA the completion prompt, and the architect the bug-fix prompt, rather than duplicating them. [orchestrated-story-execution.md](./orchestrated-story-execution.md) works the other way round: one prompt that drives the whole team.
+- Agents: [../agents/README.md](../agents/README.md) — delivery roles reuse these prompts as procedures. The business analyst runs the feasibility prompt, QA the completion prompt, and the architect the bug-fix prompt, rather than duplicating them. [orchestrated-story-execution.md](./orchestrated-story-execution.md) and [orchestrated-review-comment-resolution.md](./orchestrated-review-comment-resolution.md) work the other way round: each is one prompt that drives the whole team.
 
 ---
 
