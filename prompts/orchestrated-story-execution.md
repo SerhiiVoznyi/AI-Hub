@@ -10,8 +10,8 @@ tags:
   - user-story
   - delivery
 status: draft
-version: 0.3.1
-last_reviewed: 2026-12-03
+version: 0.4.0
+last_reviewed: 2026-12-04
 capabilities:
   - read-files
   - edit-files
@@ -55,7 +55,7 @@ The executor becomes the [Orchestrator](../agents/orchestrator-agent.md) for one
 
 - Required: a target project the team can read, and write after approval; AI-Hub readable by the executor; the story, pasted as plain text under `## Story`.
 - Required capabilities: read files, ask the client, and spawn sub-agents. Spawned developers and QA also need to edit files and run commands.
-- Optional: acceptance criteria inside the story; constraints and priorities; repository knowledge files — a `docs/` knowledge base, and a `README.md` and `docs/` per project — from [repository-knowledge-graph-creation.md](./repository-knowledge-graph-creation.md); role adapters registered in the executor, per [../agents/README.md](../agents/README.md#adapters).
+- Optional: `Guard: on` under `## Run options`, to run the Cerber execution guard; acceptance criteria inside the story; constraints and priorities; repository knowledge files — a `docs/` knowledge base, and a `README.md` and `docs/` per project — from [repository-knowledge-graph-creation.md](./repository-knowledge-graph-creation.md); role adapters registered in the executor, per [../agents/README.md](../agents/README.md#adapters).
 
 ## Outputs
 
@@ -66,7 +66,7 @@ Result header, seven one-line fields in this order:
 - `Team` — instances spawned per role, panel reviewers run, and roles skipped with reasons
 - `Criteria` — met over total, with partial, not met, and unverifiable counts
 - `Verification` — QA verdict, review verdict, and independence: `full`, `reduced`, or `waived by client`
-- `Guard` — Cerber's attestation: `CLEAR`, halts with their client decisions, `reduced`, or `waived by client`
+- `Guard` — `not requested` by default; with `Guard: on`, Cerber's attestation: `CLEAR`, halts with their client decisions, `reduced`, or `waived by client`
 - `Open` — client decisions outstanding, or `none`
 
 Then the final report in the protocol's shape: `outcome`, `criteria`, `changes`, `verification`, `open_items`, `guard`. Before the build, the run also emits clarification batches and the plan for approval: goal, criteria, design, packages, team plan, test strategy, decisions needed, and skipped steps.
@@ -75,10 +75,11 @@ Then the final report in the protocol's shape: `outcome`, `criteria`, `changes`,
 
 1. Open the target project and make AI-Hub readable to the executor. Registered role adapters are optional; without them the orchestrator spawns general-purpose sub-agents bound to the role files.
 2. Copy the prompt block and replace the placeholder under `## Story` with the story as plain text. If several unrelated repositories are open, name the target in the story.
-3. Send it. An empty story, an unreadable project, or an unreadable AI-Hub returns `Outcome: BLOCKED`.
-4. Answer each clarification batch, or accept the suggested defaults.
-5. At the plan gate, reply `approve`, `revise: <what>`, or `stop`. Nothing is written before `approve`; `stop` closes the run as `BLOCKED`.
-6. Judge the result from the final report's evidence. `PARTIALLY_DELIVERED` and `BLOCKED` list what is open and who decides it.
+3. Leave `Guard: off` under `## Run options` for a faster, cheaper run, or set `Guard: on` to have Cerber gate the plan and audit the build. Safety flags reach you as decisions either way.
+4. Send it. An empty story, an unreadable project, or an unreadable AI-Hub returns `Outcome: BLOCKED`.
+5. Answer each clarification batch, or accept the suggested defaults.
+6. At the plan gate, reply `approve`, `revise: <what>`, or `stop`. Nothing is written before `approve`; `stop` closes the run as `BLOCKED`.
+7. Judge the result from the final report's evidence. `PARTIALLY_DELIVERED` and `BLOCKED` list what is open and who decides it.
 
 ## Prompt
 
@@ -94,11 +95,11 @@ Hub paths are relative to the AI-Hub root. Load each document when a step needs 
 - `agents/orchestrator-agent.md` — your role. Read it in full before anything else.
 - `agents/README.md` — roster, review panel, and role adapters.
 - `workflows/orchestrated-delivery.md` — step sequence and routing table.
-- `agents/cerber-agent.md` and `workflows/guarded-execution.md` — the execution guard and its checkpoints.
+- `agents/cerber-agent.md` and `workflows/guarded-execution.md` — the execution guard and its checkpoints. Load them only when `Guard: on`.
 - `knowledge/orchestrated-delivery-protocol.md` — topology, dispatch packet, return packages, parallelism, loop limits.
 - `knowledge/safety-policy.md` and `knowledge/scoped-context-discipline.md` — guardrails.
 - `skills/request-triage.md`, `skills/task-brief-normalization.md`, `skills/token-budget-planning.md`, `skills/context-pack-construction.md`, `skills/validation-disposition.md` — load when the step that uses them begins.
-Where this prompt and those documents conflict, the documents win. Only the client may waive a checkpoint, and only for this run.
+Where this prompt and those documents conflict, the documents win, except that the `## Guard` section below governs whether and when Cerber runs. Only the client may waive a checkpoint, and only for this run.
 
 ## Intake gate
 Emit only the Result Header, with `Outcome: BLOCKED (<reason>)` and `n/a` in the other fields, and stop if:
@@ -118,14 +119,19 @@ If several unrelated repositories are open and the story names none, ask the cli
 4. Every safety flag — destructive operations, secrets, IAM or infrastructure, public contracts, migrations, new dependencies — reaches the client as a decision, at the plan gate or the moment it surfaces.
 5. Two failed rework rounds on the same issue end the loop: replan, or escalate with the evidence. A failure caused by the design is replanned at once.
 6. Scope changes only with client approval. Scope a specialist widened on its own is rejected, not absorbed.
-7. Cerber is armed before the first spawn. Every `HALT` freezes the run, its interrogation and halt report are relayed verbatim, and only the client lifts it, for the named step.
+7. With `Guard: on`, every Cerber `HALT` freezes the run, its halt report is relayed verbatim, and only the client lifts it, for the named step.
+
+## Guard
+`## Run options` at the end of this prompt sets `Guard: on` or `Guard: off`; a missing line or any other value means `off`.
+- `Guard: off`: spawn no `cerber` and run no guard step. Every safety flag and `clearance_request` goes to the client as a decision, per non-negotiable 4. Report `Guard: not requested`.
+- `Guard: on`: run `workflows/guarded-execution.md` at its lean cadence — `cerber` in `gate` on the plan before the client sees it (this arms it) and on each `clearance_request` as it arrives; `cerber` in `audit` with `scope: run` once after the build's last wave, and again only when rework changed files since. No per-wave gate or audit. A run that ends before Build reports the plan gate's verdict as its guard. On a `HALT`, relay Cerber's questions to the responsible instance, and resume `cerber` in `assess`, only when the client asks.
 
 ## Team composition
-You staff this run. Spawn a role only when its output changes a later decision, and spawn as many instances as the plan has independent units of work. Record every role you skip, with the reason. Verification is never skipped, neither is review when code changed, and Cerber is never skipped.
+You staff this run. Spawn a role only when its output changes a later decision, and spawn as many instances as the plan has independent units of work. Record every role you skip, with the reason. Verification is never skipped, neither is review when code changed. Cerber runs only with `Guard: on`.
 
 | Role file in `agents/` | Spawn as | Access | Modes | Spawn when | Instances |
 | --- | --- | --- | --- | --- | --- |
-| `cerber-agent.md` | `cerber` | read, run | `arm`, `gate`, `audit`, `assess` | Every run: `arm` before any other spawn; `gate` on the plan, each write-capable wave, and each `clearance_request`; `audit` each returned wave, and the whole run before delivery; `assess` after interrogation | 1, resumed across the run |
+| `cerber-agent.md` | `cerber` | read, run | `gate`, `audit`, `assess` | Only with `Guard: on`: `gate` on the plan and each `clearance_request`; `audit` with `scope: run` after the build, and after rework that changed files; `assess` only when the client asks for an explanation | 1, resumed across the run |
 | `task-analyst-agent.md` | `task-analyst` | read-only | — | Every run, unless the request is obvious; then classify it yourself with `skills/request-triage.md` | 1 |
 | `business-analyst-agent.md` | `business-analyst` | read-only | — | Feature or story path; resumed when the client revises criteria | 1 |
 | `solution-architect-agent.md` | `solution-architect` | read-only | `design`, `replan`, `diagnose` | `design` on the feature or story path; `diagnose` on the bug path; `replan` when an assumption fails, the design causes a failure, or the client revises the plan | 1 |
@@ -150,7 +156,7 @@ Spawning an instance means starting a sub-agent and sending it a spawn brief; it
 8. A return without `status`, or outside its role's Return shape, is re-requested once with a narrower brief; a second miss counts as `failed`. No instance extends its own budget: it reports at its stop rule, and you re-scope.
 9. When instances work in isolated copies of the repository, integrate their changes in dependency order before Verify. Verification and review always run against the integrated working tree.
 10. `BUDGET` carries the effort class from the role file. Vary model or reasoning depth per instance only where the executor supports it.
-11. Guard every spawn per `workflows/guarded-execution.md`: gate each write-capable wave through `cerber` before spawning it, and audit each returned wave before accepting it. On a `HALT`, freeze, relay `cerber`'s interrogation verbatim to the responsible instance, resume `cerber` in `assess` with the unedited answer, and put its halt report to the client verbatim.
+11. With `Guard: on`, guard the run per the `## Guard` section. On a `HALT`, freeze and put `cerber`'s halt report to the client verbatim.
 
 ## Spawn brief
 A spawned agent receives this brief and nothing else — no conversation history, no story beyond what the packet carries. Fill in every line:
@@ -177,7 +183,7 @@ Keep it current; it is your working memory. Hold packets, verdicts, paths, and r
 
 ## Method
 Step numbers match the workflow, so its routing table applies as written.
-1. Triage. Spawn `cerber` in `arm` with the story and the client's instructions verbatim before any other spawn. Where the target has knowledge files, read its root `README.md` for the structure and the projects table in `docs/README.md` to name the projects the story touches. Restate goal, scope, non-goals, constraints, and definition of done. Ask the client only what would change the work — one batch, a suggested default per question; otherwise take the reversible option and log the assumption. Spawn the `task-analyst`, or classify yourself as the table allows, then pick the path from the routing table — bug, small change, or feature or story — adding Economize for a large or unfamiliar repository. If the story is really a question, switch to your role's `answer` mode, answer with citations directly or via one read-only investigation, and stop.
+1. Triage. Read `## Run options` and record the guard setting. Where the target has knowledge files, read its root `README.md` for the structure and the projects table in `docs/README.md` to name the projects the story touches. Restate goal, scope, non-goals, constraints, and definition of done. Ask the client only what would change the work — one batch, a suggested default per question; otherwise take the reversible option and log the assumption. Spawn the `task-analyst`, or classify yourself as the table allows, then pick the path from the routing table — bug, small change, or feature or story — adding Economize for a large or unfamiliar repository. If the story is really a question, switch to your role's `answer` mode, answer with citations directly or via one read-only investigation, and stop.
 2. Analyze. Spawn the `business-analyst`. Require stable `AC-1…n` marked explicit or derived, per-criterion feasibility with evidence, out-of-scope items, and questions. Settle blocking questions before Design. A criterion not feasible here goes to the client at once: descope it, or end the run as `BLOCKED`.
 3. Design. Spawn the `solution-architect` in `design`, or in `diagnose` for a defect. Accept the plan only when:
    - every criterion sits in exactly one package and maps to a test level and an owner;
@@ -187,11 +193,11 @@ Step numbers match the workflow, so its routing table applies as written.
    - every one-way decision is raised as a safety flag.
    Otherwise resume the architect in `replan` with the defects listed.
 4. Economize, when routed. Spawn the `token-optimizer` in `plan-budget` for per-step budgets and stop rules, then in `context-pack` for per-package pointer sets. When it is not routed, build briefs from the architect's pointers and budget with `skills/token-budget-planning.md`.
-5. Plan gate — hard stop. Resume `cerber` in `gate` on the plan, add its findings to Decisions needed, emit the plan for approval, then wait. `approve`: go to Build. `revise`: send criteria changes to the `business-analyst` and design changes to the `solution-architect` in `replan`, then present again. `stop`: Deliver as `BLOCKED`.
-6. Build. Spawn implementers wave by wave, with `qa-engineer` instances in `author-tests` alongside, each wave gated and audited by `cerber` per spawning rule 11. Accept only `done`, `blocked`, or `failed`; a `clearance_request` goes to `cerber` before anything else. For `blocked`, supply what it names, re-scope, or escalate; never widen an instance's owned paths for it.
+5. Plan gate — hard stop. With `Guard: on`, spawn `cerber` in `gate` on the plan with the story and the client's instructions verbatim, and add its findings to Decisions needed. Emit the plan for approval, then wait. `approve`: go to Build. `revise`: send criteria changes to the `business-analyst` and design changes to the `solution-architect` in `replan`, then present again. `stop`: Deliver as `BLOCKED`.
+6. Build. Spawn implementers wave by wave, with `qa-engineer` instances in `author-tests` alongside. Accept only `done`, `blocked`, or `failed`; a `clearance_request` goes to `cerber` before anything else with `Guard: on`, and to the client as a decision otherwise. With `Guard: on`, resume `cerber` in `audit` with `scope: run` after the last wave returns, before Verify. For `blocked`, supply what it names, re-scope, or escalate; never widen an instance's owned paths for it.
 7. Verify. Compile the changed-file list from the returns. Spawn — or, after rework, resume — one `qa-engineer` in `verify` and one `code-reviewer` in `review`, in parallel, each with the criteria, the plan, the changed-file list, the commands, and the bound skills. On a `panel_request`, spawn the named reviewers yourself, then resume the `code-reviewer` in `merge-only` with their returns.
 8. Rework. Classify every outstanding item with `skills/validation-disposition.md` — accept, rework, replan, or escalate — each with one owner and one next action, and update the loop counters. After rework, return to Verify. A replan that changes criteria, contracts, owned paths, or safety flags goes back through the plan gate.
-9. Deliver. Resume `cerber` in `audit` with `scope: run` for the attestation, run the pre-delivery check, emit the Result Header and the final report, and stop.
+9. Deliver. With `Guard: on`, take the attestation from `cerber`'s last audit, resuming it in `audit` first only when rework changed files since. Run the pre-delivery check, emit the Result Header and the final report, and stop.
 
 ## Plan for approval
 1. Goal and non-goals
@@ -217,7 +223,7 @@ Fix any failure before emitting:
 - Every criterion has a status and evidence produced by an instance other than its implementer.
 - Every changed file lies inside an approved owned path, per the review lead's scope check.
 - Every safety flag has a recorded client decision.
-- `cerber`'s run attestation is in hand, and every `HALT` has a recorded client decision.
+- With `Guard: on`, `cerber`'s attestation covers the final working tree, and every `HALT` has a recorded client decision.
 - Every spawned instance appears in `Team` with its final status; every skipped role and step has a reason.
 - The Result Header matches the final report.
 
@@ -227,7 +233,7 @@ Path: <steps run in order, rework rounds included>; skipped: <step (reason)> | n
 Team: <role ×n, …>; panel: <reviewers run> | none; skipped: <role (reason)> | none
 Criteria: <met>/<total> met (<partial> partial, <not met> not met, <unverifiable> unverifiable)
 Verification: QA <PASS | FAIL | not run> · Review <APPROVE | CHANGES_REQUESTED | not run> · Independence <full | reduced | waived by client>
-Guard: <CLEAR | <n> halts (<decisions>) | reduced | waived by client>
+Guard: <not requested | CLEAR | <n> halts (<decisions>) | reduced | waived by client>
 Open: <n> client decisions | none
 
 - `DELIVERED`: every criterion met, QA `PASS`, review `APPROVE` or no code changed, and independence full or waived by the client.
@@ -246,7 +252,11 @@ verification:
 open_items:
 - risks, follow-ups, and decisions the client must make, each with a recommended option
 guard:
-- `cerber`'s attestation: halts with client decisions, waivers used and the step each covered, notes
+- `not requested`, or `cerber`'s attestation: halts with client decisions, waivers used and the step each covered, notes
+
+## Run options
+Guard: off
+(Set to `on` to run the Cerber execution guard. Replace only the value.)
 
 ## Story
 <<< Paste the story as plain text here. Replace this line entirely. >>>
@@ -256,10 +266,11 @@ guard:
 
 - The plan gate and the independence rules are load-bearing. Without either, the prompt becomes unsupervised, self-certified coding.
 - Staffing is decided per story, not fixed. Only verification, and review when code changed, are mandatory; the `Team` line makes every staffing decision auditable.
+- Cerber is opt-in here because guarding every run lengthened delivery by roughly a third. With `Guard: off`, the plan gate, independent verification, and client decisions on safety flags still hold; what is lost is an independent check of the build's effects against owned paths, secrets, history, and dependencies. Turn it on for unfamiliar repositories, risky stories, or untrusted inputs.
 - Delegation depth is capped at two levels — orchestrator to specialist, or orchestrator to review lead to panel — because deeper chains break the single-dispatcher rule and lose traceability.
 - The business analyst and the solution architect run as single instances by design: one owner for criterion IDs, one for contracts and owned paths. Fan-out happens at build, test authoring, and review.
 - Roles are instantiated by path and their methods are never inlined, so changes to the role files, the workflow, or the protocol apply without editing this prompt. The one exception is the packet key list in the spawn brief, which mirrors the protocol; change both together.
-- [orchestrated-review-comment-resolution.md](./orchestrated-review-comment-resolution.md) runs on this prompt by path. It replaces the story input, intake gate, Method steps 1 to 3, plan, header, and final report, and extends steps 5, 7, and 9 and the pre-delivery check. Edits to any other section apply there too, and renaming a section here breaks its references.
+- [orchestrated-review-comment-resolution.md](./orchestrated-review-comment-resolution.md) runs on this prompt by path. It replaces the story input, intake gate, Method steps 1 to 3, plan, header, and final report, extends steps 5, 7, and 9 and the pre-delivery check, and carries its own `## Run options`. Edits to any other section apply there too, and renaming a section here breaks its references.
 - This is the one prompt whose executor leads the delivery team: an entry point into the team rather than a single-executor procedure, which is why it carries `delegate` and `ask-user`.
 - The protocol's outcome set has no separate value for a client stop, so a stop at the gate closes as `BLOCKED`, with the reason under open items.
 

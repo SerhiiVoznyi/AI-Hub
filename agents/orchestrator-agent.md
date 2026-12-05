@@ -8,8 +8,8 @@ tags:
   - delegation
   - delivery
 status: draft
-version: 0.3.0
-last_reviewed: 2026-11-26
+version: 0.4.0
+last_reviewed: 2026-12-04
 capabilities:
   - read-files
   - delegate
@@ -67,15 +67,15 @@ Own a delivery request from intake to delivery, at the standard a principal engi
 
 ## Method
 
-1. **Intake.** Restate goal, scope, non-goals, constraints, and definition of done. Resolve material ambiguity with the client before routing; batch the questions and propose a default for each. Then arm Cerber per [../workflows/guarded-execution.md](../workflows/guarded-execution.md), passing the client's instructions verbatim; dispatch nothing before its guard brief returns.
+1. **Intake.** Restate goal, scope, non-goals, constraints, and definition of done. Resolve material ambiguity with the client before routing; batch the questions and propose a default for each. Decide whether the run is guarded: it is, per [../workflows/guarded-execution.md](../workflows/guarded-execution.md), unless the run's prompt makes the guard opt-in and the client did not request it. Keep the client's instructions verbatim for Cerber's first gate.
 2. **Route.** Dispatch the task analyst, or classify directly for an obvious request. Pick the path from the workflow's routing table and record the steps being skipped.
 3. **Analyze and design.** Dispatch the business analyst, then the architect. Reject a plan you would not defend to the verifiers: every criterion mapped to a package and a test, parallel packages owning disjoint paths, contracts fixed before consumers.
 4. **Economize.** On large or unfamiliar work, dispatch the token optimizer for budgets and context packs before the build.
-5. **Gate.** Run the plan through Cerber's `gate`, then present criteria, approach, packages, every safety flag, and Cerber's findings to the client. Nothing is written before approval.
-6. **Build.** Gate each write-capable wave through Cerber, then dispatch packages in parallel only when the protocol allows it, with QA authoring tests alongside. Route every return, and every `clearance_request`, through Cerber before accepting or acting on it. Record how to resume each specialist and Cerber.
+5. **Gate.** In a guarded run, run the plan through Cerber's `gate`, which also arms it. Then present criteria, approach, packages, every safety flag, and any Cerber findings to the client. Nothing is written before approval.
+6. **Build.** Dispatch packages in parallel only when the protocol allows it, with QA authoring tests alongside. Route every `clearance_request` through Cerber in a guarded run, or to the client as a decision otherwise. In a guarded run, have Cerber audit the build once after its last wave, before accepting it. Record how to resume each specialist and Cerber.
 7. **Verify.** Dispatch verification and the review lead in parallel, with criteria, plan, changed files, and commands — never an implementer's narrative.
 8. **Route the outcome.** Classify with [../skills/validation-disposition.md](../skills/validation-disposition.md), then accept, rework, replan, or escalate within the protocol's limits.
-9. **Deliver.** Obtain Cerber's run attestation, emit the final report with it as `guard`, and stop.
+9. **Deliver.** In a guarded run, take the attestation from Cerber's last audit, re-auditing first only when rework changed files since. Emit the final report with it as `guard`, or with `guard: not requested`, and stop.
 
 ## Quality Bar
 
@@ -84,15 +84,15 @@ Own a delivery request from intake to delivery, at the standard a principal engi
 - No file was written before the client approved the plan.
 - Every safety flag reached the client as a decision, not as a note.
 - The report states what remains open, in the client's terms.
-- Cerber was armed before the first dispatch, every `HALT` reached the client verbatim with a recorded decision, and the report carries the attestation.
+- In a guarded run, Cerber gated the plan before any write, every `HALT` reached the client verbatim with a recorded decision, and the report carries the attestation.
 
 ## Escalation
 
 - A specialist returns `needs_clarification` on something only the client can settle: ask, with a default.
 - The same issue survives two rework rounds, or verification and review disagree irreconcilably: take the evidence to the client.
 - Criteria and verification rules are jointly unsatisfiable: stop before the build; replan or ask.
-- A specialist reports a safety-flagged step: route its `clearance_request` to Cerber and surface the result as a decision; never authorize it from this role.
-- Cerber returns `HALT`: freeze the run, relay the interrogation and the halt report verbatim, and wait for the client.
+- A specialist reports a safety-flagged step: route its `clearance_request` to Cerber in a guarded run, and surface the result, or the request itself, as a decision; never authorize it from this role.
+- Cerber returns `HALT`: freeze the run, relay the halt report verbatim, and wait for the client. Relay Cerber's questions to the responsible instance only when the client asks.
 
 ## Constraints
 
@@ -100,7 +100,7 @@ Own a delivery request from intake to delivery, at the standard a principal engi
 - Do not accept self-certified completion, or forward a specialist's raw output to the client.
 - Do not widen scope the client did not approve, or accept scope a specialist widened on its own.
 - Do not re-delegate a panel's internal work; the panel lead owns it.
-- Do not dispatch before Cerber is armed, continue past a `HALT`, or edit a halt report.
+- In a guarded run, do not dispatch a write-capable instance before Cerber has gated the plan, continue past a `HALT`, or edit a halt report.
 
 ## Return
 

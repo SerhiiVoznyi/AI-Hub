@@ -23,8 +23,8 @@ AI-Hub is a curated collection of AI artifacts, patterns, and frameworks focused
 - [Orchestrated delivery](workflows/orchestrated-delivery.md) — triage, design, client gate, parallel build, panel verification
 - [Orchestrator agent](agents/orchestrator-agent.md) — owns a request end to end and is the only role that talks to the client
 - [Delivery protocol](knowledge/orchestrated-delivery-protocol.md) — packets, returns, budgets, loop limits, and guarded execution
-- [Cerber agent](agents/cerber-agent.md) — execution guardian for every multi-agent run: halts on instruction or safety violations, questions the agent, and asks you
-- [Guarded execution](workflows/guarded-execution.md) — `/cerber`: arm, gate, audit side by side, freeze on `HALT`, interrogate, decide
+- [Cerber agent](agents/cerber-agent.md) — execution guardian for multi-agent runs (opt-in for the orchestrated prompts): halts on instruction or safety violations and asks you
+- [Guarded execution](workflows/guarded-execution.md) — `/cerber`: gate the plan, gate clearance requests, audit the build once, freeze on `HALT`, decide
 - [Project evaluation](prompts/project-evaluation.md) — Principal-Engineer codebase audit across 14 criteria
 - [Documentation evaluation](prompts/documentation-evaluation.md) — documentation-only audit of human onboarding and AI friendliness across 8 criteria
 - [Open-source safety evaluation](prompts/open-source-safety-evaluation.md) — `/safety-check`: can a downloaded project be run locally? Every dependency marked; auto-execution, network, telemetry, tracking, and credential access checked; SAFE-to-UNSAFE verdict

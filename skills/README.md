@@ -40,8 +40,8 @@ Used by [../agents/cerber-agent.md](../agents/cerber-agent.md) in [../workflows/
 
 | Skill | Purpose |
 | --- | --- |
-| [instruction-compliance-check.md](./instruction-compliance-check.md) | Check a dispatch, gated step, return, or change set against the binding instructions; classify each finding halt or note |
-| [violation-interrogation.md](./violation-interrogation.md) | Ask the agent behind a halted step why, test the answer against the evidence, frame the client's decision |
+| [instruction-compliance-check.md](./instruction-compliance-check.md) | Check a plan, gated step, or change set against the binding instructions with four core checks (every class at `depth: full`); classify each finding halt or note |
+| [violation-interrogation.md](./violation-interrogation.md) | Frame the client's decision on a halt; on request, ask the agent behind it why and test the answer against the evidence |
 
 ### Context economy
 
@@ -71,6 +71,7 @@ Used by [../prompts/ai-workspace-setup.md](../prompts/ai-workspace-setup.md) to 
 | [frontend-api-client-seam.md](./frontend-api-client-seam.md) | One typed client boundary, validated responses, mockable before the backend exists |
 | [frontend-ui-states-and-accessibility.md](./frontend-ui-states-and-accessibility.md) | Every reachable state designed; keyboard and assistive-technology support |
 | [frontend-component-testing.md](./frontend-component-testing.md) | User-visible behavior tested at the component seam, mapped to criteria |
+| [ui-ux-design-intelligence.md](./ui-ux-design-intelligence.md) | Design direction, UX rules, and stack guidance from the offline search tool in [ui-ux-pro-max/](./ui-ux-pro-max/README.md) |
 
 ### TypeScript language
 

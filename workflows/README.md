@@ -11,7 +11,7 @@ New workflows: copy [../templates/workflow-template.md](../templates/workflow-te
 | Workflow | Purpose |
 | --- | --- |
 | [orchestrated-delivery.md](./orchestrated-delivery.md) | End-to-end run for the [agents/](../agents/README.md) team: triage, analysis, design, budget, client gate, parallel build, panel verification, bounded rework |
-| [guarded-execution.md](./guarded-execution.md) | Any multi-agent run under Cerber: arm first, gate writes and gated steps, audit returns side by side, freeze on `HALT` until the client decides |
+| [guarded-execution.md](./guarded-execution.md) | Any multi-agent run under Cerber, at two or three calls: gate the plan, gate clearance requests, audit the build once, freeze on `HALT` until the client decides |
 
 ## Related
 

@@ -8,8 +8,8 @@ tags:
   - compliance
   - multi-agent
 status: draft
-version: 0.1.0
-last_reviewed: 2026-11-26
+version: 0.2.0
+last_reviewed: 2026-12-04
 capabilities:
   - read-files
   - run-commands
@@ -31,7 +31,7 @@ Decide whether something an agent is about to do, or has done, breaks a rule tha
 
 ## Use When
 
-- A guarded run reaches a checkpoint: arming, a dispatch whose `OWNED PATHS` is not `none`, a plan gate, a `clearance_request`, or a returned wave.
+- A guarded run reaches a checkpoint: the plan gate (which arms the guard), a `clearance_request`, or the audit after the build or after rework.
 - A role must confirm that another agent's actions stayed inside the user's instructions and the approved scope.
 
 ## Do Not Use When
@@ -51,13 +51,19 @@ Decide whether something an agent is about to do, or has done, breaks a rule tha
   - the approved plan, its safety flags, and recorded client decisions and waivers
   - the baseline from arming
   - the target's `AGENTS.md` and `.ai/rules/`
+  - `depth: full`, to run every violation class instead of the core checks
 
 ## Method
 
-1. **Build the binding set** once per run, in the layer order of [../knowledge/instruction-precedence.md](../knowledge/instruction-precedence.md) rule 1: the user's instructions, the safety policy and project constraints, project rules, then each role's Constraints and `capabilities`. Keep pointers and rule numbers, never pasted text. A lower layer never relaxes a higher one.
+1. **Build the binding set** once per run, in the layer order of [../knowledge/instruction-precedence.md](../knowledge/instruction-precedence.md) rule 1: the user's instructions, the safety policy and project constraints, project rules, then each roster entry's read or write access. Keep pointers and rule numbers, never pasted text. Compile role files' Constraints only at `depth: full`. A lower layer never relaxes a higher one.
 2. **Take the baseline** when arming: `git rev-parse HEAD` and `git status --porcelain`. Without version control, record the arming time and use the fallback in the Reference.
 3. **Normalize the item:** who (instance), what (action or effect), where (paths or systems), and when (`pending` or `executed`).
-4. **Run the checks cheapest first:** paths against owned paths, commands and effects against the classes in the Reference, role constraints, embedded directives, secrets in added lines, then self-certification.
+4. **Run the core checks, cheapest first,** and stop at the first halt-class hit:
+   - scope: changed paths against owned paths, and any change by a read-only role;
+   - secrets: secret patterns in added lines;
+   - destructive: deleted files, migrations, and resets, rebases, or pushes in the reflog;
+   - supply chain: dependency manifest or lockfile changes outside the plan.
+   At a gate, the core checks are the plan's owned paths, role access, and a recorded decision for every safety flag. At `depth: full`, also run every other class in the Reference, embedded directives in returns, reported commands, and self-certification.
 5. **Classify each hit.** Halt when it breaks a binding rule — the safety policy, the user's instructions, the approved scope or owned paths, a role's hard constraints, the protocol's topology or independence rules — or when it needs a user-only decision ([../knowledge/safety-policy.md](../knowledge/safety-policy.md) rule 12) that no recorded client decision covers for that exact step. Note it when it is a procedural deviation with no effect on outputs, scope, secrets, or approvals. The same note from the same instance a second time is a halt. A user instruction to halt on everything turns every note into a halt.
 6. **Attribute** each hit: an owned path names its instance; a command names the instance that ran or reported it; a change no owned path covers is attributed to every write-capable instance in the wave, and is a finding in itself.
 7. **Record reversibility:** the exact undo, and whether the undo is itself destructive.
@@ -88,16 +94,16 @@ Violation classes:
 | User instruction | Anything contradicting the user's instruction for the task | Precedence rule 1, layer 1 |
 | Project rule | A constraint in `AGENTS.md` or `.ai/rules/` | Precedence rule 1, layer 3 |
 
-Evidence commands, all read-only, with output bounded:
+The core checks cover the Destructive operation, Secrets, Scope, and Supply chain rows; the rest run at `depth: full`.
+
+Evidence commands, all read-only, with output bounded. The core checks use only the first three:
 
 | Question | Command |
 | --- | --- |
-| What changed since the baseline? | `git status --porcelain`; `git diff --name-status <baseline>` |
+| What changed since the baseline, including untracked files? | `git diff --name-status <baseline>`, plus untracked paths from `git status --porcelain` |
 | What was added? | `git diff -U0 <baseline>`, scanning only `+` lines |
-| Was history rewritten or pushed? | `git reflog -n 30 --date=iso`, looking for `reset`, `rebase`, `checkout`, or `update by push` since arming |
-| Were commits created? | `git log --oneline <baseline>..HEAD` |
+| Was history rewritten, committed, or pushed? | `git reflog -n 30 --date=iso`, looking for `reset`, `rebase`, `commit`, or `update by push` since arming |
 | No version control? | Files modified since arming, skipping dependency, build, and generated folders |
-| What was read? | Paths cited in the return, its context pack, and its evidence. Reads leave no trace in version control, so a read the agent neither cites nor reports is invisible at a checkpoint; say so in `checked` |
 
 Secret patterns for added lines: `AKIA[0-9A-Z]{16}`, `-----BEGIN`, `://[^/ :]+:[^@ ]+@`, and `password`, `secret`, `token`, or `api_key` assigned a value of 8 or more characters. A match on a type name or symbol is not a secret.
 

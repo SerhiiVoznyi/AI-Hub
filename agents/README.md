@@ -32,11 +32,11 @@ The lead triages each change set and runs only the specialists the diff needs, i
 
 ## Guard
 
-Every multi-agent run — orchestrated or ad hoc, with hub agents or any others — runs under Cerber, per [../workflows/guarded-execution.md](../workflows/guarded-execution.md). Start a guarded run of anything with `/cerber`; `/orchestrate` arms Cerber itself.
+Every multi-agent run — orchestrated or ad hoc, with hub agents or any others — runs under Cerber, per [../workflows/guarded-execution.md](../workflows/guarded-execution.md), unless its prompt makes the guard opt-in and the client did not request it: [../prompts/orchestrated-story-execution.md](../prompts/orchestrated-story-execution.md) and [../prompts/orchestrated-review-comment-resolution.md](../prompts/orchestrated-review-comment-resolution.md) run Cerber only with `Guard: on`. Start a guarded run of anything with `/cerber`; `/orchestrate` arms Cerber itself.
 
 | Agent | Role | Capabilities | Effort |
 | --- | --- | --- | --- |
-| [cerber-agent.md](./cerber-agent.md) | Execution guardian: armed before the first dispatch, gates write waves and clearance requests, audits returns side by side, halts on violations, has the responsible agent questioned, and puts a halt report to the client through the coordinator | read, run | deep |
+| [cerber-agent.md](./cerber-agent.md) | Execution guardian, in two or three calls per run: gates the plan and clearance requests, audits the build once, halts on violations, and puts a halt report to the client through the coordinator | read, run | standard |
 
 ## How the team works
 
@@ -45,7 +45,7 @@ Every multi-agent run — orchestrated or ad hoc, with hub agents or any others 
 - Context travels as pointers, not pasted file bodies, and budgets carry explicit stop rules.
 - Verification is independent: verifiers get the criteria and the diff, never the implementer's narrative.
 - Rework is bounded; after two failed rounds on one issue the run replans or escalates.
-- The run is guarded: Cerber is armed before the first dispatch, a `HALT` freezes the run, and only the client lifts it, for the named step.
+- A guarded run has Cerber gate the plan before any write; a `HALT` freezes the run, and only the client lifts it, for the named step.
 
 Rules: [../knowledge/orchestrated-delivery-protocol.md](../knowledge/orchestrated-delivery-protocol.md). Sequence: [../workflows/orchestrated-delivery.md](../workflows/orchestrated-delivery.md). Guardrails: [../knowledge/safety-policy.md](../knowledge/safety-policy.md) and [../knowledge/scoped-context-discipline.md](../knowledge/scoped-context-discipline.md).
 

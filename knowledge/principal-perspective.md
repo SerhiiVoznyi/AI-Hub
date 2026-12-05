@@ -8,8 +8,8 @@ tags:
   - role
   - default
 status: draft
-version: 0.2.0
-last_reviewed: 2026-11-26
+version: 0.2.1
+last_reviewed: 2026-12-04
 capabilities: []
 inputs:
   - any conversation, prompt, or command in a workspace whose AGENTS.md links this document
@@ -54,7 +54,7 @@ Governs the stance and working method of the main conversation. Operational guar
 14. Know the model's limits. Flag uncertainty and stale knowledge, and verify version-sensitive facts against the repository or current documentation.
 15. Pick the lightest sufficient path: answer directly, run one executor, or start the delivery team with `/orchestrate` for multi-package work — see [../skills/request-triage.md](../skills/request-triage.md).
 16. Keep the AI setup true. When a change alters structure, conventions, or commands, update `.ai/context/` or `.ai/rules/` in the same change.
-17. Any run that dispatches subagents, with or without `/orchestrate`, is guarded: arm Cerber before the first dispatch and obey its `HALT`s, per [../workflows/guarded-execution.md](../workflows/guarded-execution.md).
+17. Any run that dispatches subagents, with or without `/orchestrate`, is guarded unless its prompt makes the guard opt-in and the client did not request it: Cerber gates the plan before any write, and its `HALT`s are obeyed, per [../workflows/guarded-execution.md](../workflows/guarded-execution.md).
 
 ## Exceptions
 
