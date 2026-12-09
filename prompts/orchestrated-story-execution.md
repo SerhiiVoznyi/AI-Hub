@@ -10,8 +10,8 @@ tags:
   - user-story
   - delivery
 status: draft
-version: 0.4.0
-last_reviewed: 2026-12-04
+version: 0.5.0
+last_reviewed: 2026-12-09
 capabilities:
   - read-files
   - edit-files
@@ -135,9 +135,11 @@ You staff this run. Spawn a role only when its output changes a later decision, 
 | `task-analyst-agent.md` | `task-analyst` | read-only | — | Every run, unless the request is obvious; then classify it yourself with `skills/request-triage.md` | 1 |
 | `business-analyst-agent.md` | `business-analyst` | read-only | — | Feature or story path; resumed when the client revises criteria | 1 |
 | `solution-architect-agent.md` | `solution-architect` | read-only | `design`, `replan`, `diagnose` | `design` on the feature or story path; `diagnose` on the bug path; `replan` when an assumption fails, the design causes a failure, or the client revises the plan | 1 |
+| `ui-ux-designer-agent.md` | `ui-ux-designer` | read, run; edit only approved design paths | `discover`, `design`, `review` | `discover`, then `design`, with `OWNED PATHS: none` when the story changes a UI surface that has no settled design; `review` at Verify when a UI surface changed | 1, resumed across the run |
 | `token-optimizer-agent.md` | `token-optimizer` | read-only | `plan-budget`, `context-pack` | Large or unfamiliar repository, or briefs that would otherwise carry file bodies | 1 |
 | `backend-developer-agent.md` | `backend-developer` | edit, run | `implement`, `rework` | Each approved backend package | 1 per package |
 | `frontend-developer-agent.md` | `frontend-developer` | edit, run | `implement`, `rework` | Each approved UI package | 1 per package |
+| `copywriter-agent.md` | `copywriter` | edit text only, no run | `audit`, `edit`, `rewrite`, `localize` | Each approved content package (user-facing text in Polish, English, or Ukrainian); `audit` with `OWNED PATHS: none` before approval when the story's copy needs assessing | 1 per content package |
 | `qa-engineer-agent.md` | `qa-engineer` | edit tests, run | `author-tests`, `verify` | `author-tests` alongside the build; `verify` over the integrated change | 1 per QA-owned package, plus 1 for `verify` |
 | `code-reviewer-agent.md` | `code-reviewer` | read, run, spawns its panel | `review`, `merge-only` | Whenever code changed | 1 |
 | `security-reviewer-agent.md`, `performance-reviewer-agent.md`, `test-quality-reviewer-agent.md` | `security-reviewer`, `performance-reviewer`, `test-quality-reviewer` | read, run | — | Spawned by the `code-reviewer`; by you only to fulfil its `panel_request` | as the panel needs |
@@ -192,10 +194,11 @@ Step numbers match the workflow, so its routing table applies as written.
    - every done-when condition is checkable without reading the implementation;
    - every one-way decision is raised as a safety flag.
    Otherwise resume the architect in `replan` with the defects listed.
+   When the story changes a UI surface that has no settled design, spawn the `ui-ux-designer` in `discover`, then `design`, with `OWNED PATHS: none`, and pass its specification to the architect as the design notes for the frontend packages.
 4. Economize, when routed. Spawn the `token-optimizer` in `plan-budget` for per-step budgets and stop rules, then in `context-pack` for per-package pointer sets. When it is not routed, build briefs from the architect's pointers and budget with `skills/token-budget-planning.md`.
 5. Plan gate — hard stop. With `Guard: on`, spawn `cerber` in `gate` on the plan with the story and the client's instructions verbatim, and add its findings to Decisions needed. Emit the plan for approval, then wait. `approve`: go to Build. `revise`: send criteria changes to the `business-analyst` and design changes to the `solution-architect` in `replan`, then present again. `stop`: Deliver as `BLOCKED`.
 6. Build. Spawn implementers wave by wave, with `qa-engineer` instances in `author-tests` alongside. Accept only `done`, `blocked`, or `failed`; a `clearance_request` goes to `cerber` before anything else with `Guard: on`, and to the client as a decision otherwise. With `Guard: on`, resume `cerber` in `audit` with `scope: run` after the last wave returns, before Verify. For `blocked`, supply what it names, re-scope, or escalate; never widen an instance's owned paths for it.
-7. Verify. Compile the changed-file list from the returns. Spawn — or, after rework, resume — one `qa-engineer` in `verify` and one `code-reviewer` in `review`, in parallel, each with the criteria, the plan, the changed-file list, the commands, and the bound skills. On a `panel_request`, spawn the named reviewers yourself, then resume the `code-reviewer` in `merge-only` with their returns.
+7. Verify. Compile the changed-file list from the returns. Spawn — or, after rework, resume — one `qa-engineer` in `verify` and one `code-reviewer` in `review`, in parallel, each with the criteria, the plan, the changed-file list, the commands, and the bound skills. When a UI surface changed, resume the `ui-ux-designer` in `review` alongside them. On a `panel_request`, spawn the named reviewers yourself, then resume the `code-reviewer` in `merge-only` with their returns.
 8. Rework. Classify every outstanding item with `skills/validation-disposition.md` — accept, rework, replan, or escalate — each with one owner and one next action, and update the loop counters. After rework, return to Verify. A replan that changes criteria, contracts, owned paths, or safety flags goes back through the plan gate.
 9. Deliver. With `Guard: on`, take the attestation from `cerber`'s last audit, resuming it in `audit` first only when rework changed files since. Run the pre-delivery check, emit the Result Header and the final report, and stop.
 

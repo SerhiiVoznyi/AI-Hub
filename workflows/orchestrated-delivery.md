@@ -8,8 +8,8 @@ tags:
   - delivery
   - multi-agent
 status: draft
-version: 0.4.0
-last_reviewed: 2026-12-04
+version: 0.5.0
+last_reviewed: 2026-12-09
 capabilities:
   - read-files
   - edit-files
@@ -45,8 +45,10 @@ The sequence the team in [../agents/README.md](../agents/README.md) follows from
 | [task-analyst-agent.md](../agents/task-analyst-agent.md) | Triage: classifies the request, decomposes it, recommends the path |
 | [business-analyst-agent.md](../agents/business-analyst-agent.md) | Story, acceptance criteria, feasibility |
 | [solution-architect-agent.md](../agents/solution-architect-agent.md) | Design, contracts, work packages; bug diagnosis |
+| [ui-ux-designer-agent.md](../agents/ui-ux-designer-agent.md) | UX discovery and specification at Step 3 when a UI surface has no settled design; UX review at Step 7 when one changed |
 | [token-optimizer-agent.md](../agents/token-optimizer-agent.md) | Budgets and context packs for the steps that follow |
 | [backend-developer-agent.md](../agents/backend-developer-agent.md) · [frontend-developer-agent.md](../agents/frontend-developer-agent.md) | Implement one work package each |
+| [copywriter-agent.md](../agents/copywriter-agent.md) | Owns content packages: user-facing text in Polish, English, and Ukrainian, edited inside text-only owned paths |
 | [qa-engineer-agent.md](../agents/qa-engineer-agent.md) | Authors acceptance tests, then verifies independently |
 | [code-reviewer-agent.md](../agents/code-reviewer-agent.md) | Review lead; runs the specialist panel and merges one verdict |
 | [cerber-agent.md](../agents/cerber-agent.md) | Guards the run per [guarded-execution.md](./guarded-execution.md), when the run is guarded: gates the plan at Step 5 and every `clearance_request`, audits the build once before Step 7, halts on violations, and its last audit is the attestation for Step 9 |
@@ -72,11 +74,11 @@ Step 1 decides the path. Running steps a request does not need is the most commo
 
 1. **Triage.** Task analyst. In: the client request. Out: classification, decomposition, recommended path, blocking questions. Exit: the orchestrator has a brief it can route, with material ambiguity resolved by the client.
 2. **Analyze.** Business analyst. In: the brief. Out: story, `AC-1…n`, per-criterion feasibility. Exit: criteria are stable and no question blocks. A `NOT_FEASIBLE` verdict ends the run at Step 9.
-3. **Design.** Solution architect. In: approved criteria, or a bug report in diagnose mode. Out: contracts, work packages with owned paths, test strategy, safety flags. Exit: every criterion maps to a package and a test, parallel packages own disjoint paths, and contracts precede their consumers.
+3. **Design.** Solution architect. In: approved criteria, or a bug report in diagnose mode. Out: contracts, work packages with owned paths, test strategy, safety flags. Exit: every criterion maps to a package and a test, parallel packages own disjoint paths, and contracts precede their consumers. When a UI surface has no settled design, the UI/UX designer runs `discover`, then `design`, and its specification becomes the design notes for the frontend packages.
 4. **Economize.** Token optimizer. In: the plan and the repository. Out: a budget per step and a context pack per package. Exit: each downstream packet can carry pointers instead of file bodies. Skip for small, familiar work.
 5. **Plan gate.** Orchestrator and client. In: criteria, approach, packages, safety flags, and Cerber's gate findings on the plan. Out: approval, revision, or stop. Exit: the client has approved. Nothing is written before this.
-6. **Build.** Developers in parallel where paths are disjoint; QA authors acceptance tests alongside, from the criteria only. Cerber gates every `clearance_request`, and audits the build once after its last wave. In: one work package each. Out: implementation, tests, real command results, criterion-to-evidence map. Exit: every package returns `done`, `blocked`, or `failed`, and Cerber's audit of the build is `CLEAR` or its halt is decided.
-7. **Verify.** QA verification and the review panel, in parallel, over the integrated build. In: criteria, plan, changed-file list, commands — never the implementers' narrative. Out: a `PASS`/`FAIL` verdict with evidence, and one merged `APPROVE`/`CHANGES_REQUESTED` with findings. Exit: both verdicts are in.
+6. **Build.** Developers in parallel where paths are disjoint, and the copywriter on any content package; QA authors acceptance tests alongside, from the criteria only. Cerber gates every `clearance_request`, and audits the build once after its last wave. In: one work package each. Out: implementation, tests, real command results, criterion-to-evidence map. Exit: every package returns `done`, `blocked`, or `failed`, and Cerber's audit of the build is `CLEAR` or its halt is decided.
+7. **Verify.** QA verification and the review panel, in parallel, over the integrated build, joined by the UI/UX designer in `review` when a UI surface changed. In: criteria, plan, changed-file list, commands — never the implementers' narrative. Out: a `PASS`/`FAIL` verdict with evidence, and one merged `APPROVE`/`CHANGES_REQUESTED` with findings. Exit: both verdicts are in.
 8. **Rework.** Orchestrator classifies the outcome, then returns findings to the specialist that produced the work. Out: corrected work. Exit: Step 7 passes, or the loop limit is reached and the run replans or escalates.
 9. **Deliver.** Orchestrator, with Cerber's attestation from its last audit, re-audited first only when rework changed files since. Out: the final report, carrying the attestation as `guard`. Exit: the client has the outcome, the evidence, and the open items.
 

@@ -31,6 +31,8 @@ AI-Hub is a curated collection of AI artifacts, patterns, and frameworks focused
 - [Story completion evaluation](prompts/story-development-completion-evaluation.md) — is the story implemented, and is every criterion met
 - [Bug fix diagnosis and resolution](prompts/bug-fix-diagnosis-and-resolution.md) — triage, root cause, gated fix
 - [AI workspace setup](prompts/ai-workspace-setup.md) — `/setup-ai`: a self-contained `.ai/` copied from this hub, a root `AGENTS.md` with the Principal Software Engineer and AI expert perspective, and thin tool adapters, merging existing AI tool rules
+- [UI/UX design consultation](prompts/ui-ux-design-consultation.md) — asks the questions that change the design, then returns a catalog-backed direction and spec, or a UX and WCAG 2.2 AA review; run by the [UI/UX designer agent](agents/ui-ux-designer-agent.md)
+- [Website copy rewrite](prompts/website-copy-rewrite.md) — audits, corrects, rewrites, or localizes website content in Polish, English, and Ukrainian, with facts locked and every change logged; run by the [copywriter agent](agents/copywriter-agent.md)
 - [Repository knowledge graph creation](prompts/repository-knowledge-graph-creation.md) — a `docs/` knowledge base, a `README.md` and `docs/` per project, and a docs-first `AGENTS.md`, so agents navigate any repository without searching it all
 
 ## Tool adapters

@@ -19,6 +19,15 @@ New agents: copy [../templates/agent-template.md](../templates/agent-template.md
 | [frontend-developer-agent.md](./frontend-developer-agent.md) | Implements one UI package with component tests, against the agreed contract | read, edit, run | standard |
 | [qa-engineer-agent.md](./qa-engineer-agent.md) | Authors acceptance tests, then verifies completion independently | read, edit, run | standard |
 
+## Design and content
+
+Specialists the orchestrator staffs when a story touches a UI surface or user-facing text. Each also runs on its own through its prompt, which asks you its questions directly.
+
+| Agent | Role | Capabilities | Effort | Standalone prompt |
+| --- | --- | --- | --- | --- |
+| [ui-ux-designer-agent.md](./ui-ux-designer-agent.md) | Asks the questions that change the design; catalog-backed direction, buildable UX spec, or severity-rated UX and WCAG 2.2 AA review | read, edit, run | deep | [ui-ux-design-consultation.md](../prompts/ui-ux-design-consultation.md) |
+| [copywriter-agent.md](./copywriter-agent.md) | Audits, corrects, rewrites, and localizes website content in Polish, English, and Ukrainian, with facts locked and every change logged | read, edit | standard | [website-copy-rewrite.md](../prompts/website-copy-rewrite.md) |
+
 ## Review panel
 
 The lead triages each change set and runs only the specialists the diff needs, in parallel, then merges one verdict. Where the executor cannot delegate, the lead returns a `panel_request` and the orchestrator runs the specialists instead — a weaker runtime costs a round trip, never a skipped review.
@@ -56,9 +65,11 @@ flowchart TD
     Orch --> Task["task-analyst"]
     Orch --> BA["business-analyst"]
     Orch --> Arch["solution-architect"]
+    Orch --> UX["ui-ux-designer"]
     Orch --> Tok["token-optimizer"]
     Orch --> BE["backend-developer"]
     Orch --> FE["frontend-developer"]
+    Orch --> CW["copywriter"]
     Orch --> QA["qa-engineer"]
     Orch --> Lead["code-reviewer (lead)"]
     Lead --> Sec["security-reviewer"]

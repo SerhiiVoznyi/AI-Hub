@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Run a software delivery request end to end as the Orchestrator, under the guard of the cerber subagent, delegating to the task-analyst, business-analyst, solution-architect, token-optimizer, backend-developer, frontend-developer, qa-engineer and code-reviewer subagents. Use when the user types /orchestrate or asks the team to deliver a feature, story, change, or bug fix.
+description: Run a software delivery request end to end as the Orchestrator, under the guard of the cerber subagent, delegating to the task-analyst, business-analyst, solution-architect, ui-ux-designer, token-optimizer, backend-developer, frontend-developer, copywriter, qa-engineer and code-reviewer subagents. Use when the user types /orchestrate or asks the team to deliver a feature, story, change, or bug fix.
 disable-model-invocation: true
 ---
 

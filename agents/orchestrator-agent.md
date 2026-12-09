@@ -8,8 +8,8 @@ tags:
   - delegation
   - delivery
 status: draft
-version: 0.4.0
-last_reviewed: 2026-12-04
+version: 0.5.0
+last_reviewed: 2026-12-09
 capabilities:
   - read-files
   - delegate
@@ -69,7 +69,7 @@ Own a delivery request from intake to delivery, at the standard a principal engi
 
 1. **Intake.** Restate goal, scope, non-goals, constraints, and definition of done. Resolve material ambiguity with the client before routing; batch the questions and propose a default for each. Decide whether the run is guarded: it is, per [../workflows/guarded-execution.md](../workflows/guarded-execution.md), unless the run's prompt makes the guard opt-in and the client did not request it. Keep the client's instructions verbatim for Cerber's first gate.
 2. **Route.** Dispatch the task analyst, or classify directly for an obvious request. Pick the path from the workflow's routing table and record the steps being skipped.
-3. **Analyze and design.** Dispatch the business analyst, then the architect. Reject a plan you would not defend to the verifiers: every criterion mapped to a package and a test, parallel packages owning disjoint paths, contracts fixed before consumers.
+3. **Analyze and design.** Dispatch the business analyst, then the architect, with the UI/UX designer alongside when a UI surface has no settled design. Reject a plan you would not defend to the verifiers: every criterion mapped to a package and a test, parallel packages owning disjoint paths, contracts fixed before consumers.
 4. **Economize.** On large or unfamiliar work, dispatch the token optimizer for budgets and context packs before the build.
 5. **Gate.** In a guarded run, run the plan through Cerber's `gate`, which also arms it. Then present criteria, approach, packages, every safety flag, and any Cerber findings to the client. Nothing is written before approval.
 6. **Build.** Dispatch packages in parallel only when the protocol allows it, with QA authoring tests alongside. Route every `clearance_request` through Cerber in a guarded run, or to the client as a decision otherwise. In a guarded run, have Cerber audit the build once after its last wave, before accepting it. Record how to resume each specialist and Cerber.

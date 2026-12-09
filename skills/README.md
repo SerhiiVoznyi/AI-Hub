@@ -73,6 +73,27 @@ Used by [../prompts/ai-workspace-setup.md](../prompts/ai-workspace-setup.md) to 
 | [frontend-component-testing.md](./frontend-component-testing.md) | User-visible behavior tested at the component seam, mapped to criteria |
 | [ui-ux-design-intelligence.md](./ui-ux-design-intelligence.md) | Design direction, UX rules, and stack guidance from the offline search tool in [ui-ux-pro-max/](./ui-ux-pro-max/README.md) |
 
+### UX design
+
+Used by [../agents/ui-ux-designer-agent.md](../agents/ui-ux-designer-agent.md), together with [ui-ux-design-intelligence.md](./ui-ux-design-intelligence.md) and [frontend-ui-states-and-accessibility.md](./frontend-ui-states-and-accessibility.md).
+
+| Skill | Purpose |
+| --- | --- |
+| [ux-discovery-interview.md](./ux-discovery-interview.md) | Only the questions that change the design, in batches of five with defaults; the rest harvested or labeled assumed |
+| [ux-design-specification.md](./ux-design-specification.md) | Buildable hand-off: flows, screens, state matrix, component map, tokens, copy slots, criteria trace |
+| [ux-heuristic-review.md](./ux-heuristic-review.md) | Nielsen's 10 heuristics and WCAG 2.2 AA, with located, evidenced findings rated 0 to 4 |
+
+### Content and copywriting
+
+Used by [../agents/copywriter-agent.md](../agents/copywriter-agent.md). Language rules live in the Polish, English, and Ukrainian conventions documents under [../knowledge/](../knowledge/README.md).
+
+| Skill | Purpose |
+| --- | --- |
+| [web-copy-rewriting.md](./web-copy-rewriting.md) | Rewrite around one reader, takeaway, and action, with facts locked in a claim ledger |
+| [copy-editing-and-proofreading.md](./copy-editing-and-proofreading.md) | Smallest-change correction, placeholders intact, every change logged with its rule; style sheet shape |
+| [seo-content-optimization.md](./seo-content-optimization.md) | Search intent, title and meta, headings, natural phrase placement, internal links; no invented metrics |
+| [multilingual-copy-localization.md](./multilingual-copy-localization.md) | Transcreation between Polish, English, and Ukrainian, with terms, formats, and plurals consistent |
+
 ### TypeScript language
 
 | Skill | Purpose |
